@@ -46,17 +46,59 @@ addEventListener('claude:export', e => e.detail.setRows('#tl', TL.map(x => ({Ann
 /* ---------- rules ---------- */
 $('rules').innerHTML = RULES.map(r => `<article><svg viewBox="0 0 360 115" aria-hidden="true" style="color:var(--ink)">${r.s}</svg><h3>${esc(r.t)}</h3><p>${esc(r.p)}</p></article>`).join('');
 
-/* ---------- checklist ---------- */
-let ck = [];
-try { ck = JSON.parse(localStorage.getItem('mm-ck') || '[]'); } catch (e) {}
-$('ck').innerHTML = CHECK.map((c, i) => `<li><label><input type="checkbox" id="ck${i}" ${ck[i] ? 'checked' : ''}><div><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div></label></li>`).join('');
-function score() {
-  const n = CHECK.filter((_, i) => $('ck' + i).checked).length;
-  $('sc').textContent = n + ' / 8';
-  $('scm').textContent = n === 8 ? 'Ottimo lavoro. Ora vale la pena far ripetere la prova.' : n >= 5 ? 'promettente, mancano prove' : 'prove superate';
-  try { localStorage.setItem('mm-ck', JSON.stringify(CHECK.map((_, i) => $('ck' + i).checked))); } catch (e) {}
+/* ---------- diario ---------- */
+let diary = [];
+try { diary = JSON.parse(localStorage.getItem('mm-diary') || '[]'); } catch (e) {}
+const saveD = () => { try { localStorage.setItem('mm-diary', JSON.stringify(diary)); } catch (e) {} };
+const fsec = v => { v = +v; return v >= 60 ? Math.floor(v / 60) + ' min ' + Math.round(v % 60) + ' s' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' s'; };
+const BADGES = [
+  ['Prima prova', 'Annota la prima prova', d => d.length >= 1],
+  ['Inventore metodico', 'Tre prove con una modifica annotata', d => d.filter(x => x.chg).length >= 3],
+  ['Un minuto pieno', 'La ruota gira almeno 60 secondi', d => d.some(x => x.sec >= 60)],
+  ['Nuovo record', 'Batti il tuo record precedente', d => d.some((x, i) => i > 0 && x.sec > Math.max(...d.slice(0, i).map(y => y.sec)))],
+  ['Cinque prove', 'Annota cinque prove', d => d.length >= 5],
+  ['Dieci prove', 'Annota dieci prove: sei un vero sperimentatore', d => d.length >= 10]
+];
+function drawD() {
+  const max = Math.max(0, ...diary.map(x => x.sec));
+  $('drec').textContent = diary.length ? fsec(max) : '—';
+  $('dn').textContent = diary.length;
+  const bi = diary.findIndex(x => x.sec === max);
+  $('dlist').innerHTML = diary.length ? diary.map((x, i) => ({x, i})).reverse().map(({x, i}) =>
+    `<li class="${i === bi ? 'best' : ''}"><div><b>Prova ${i + 1} · ${esc(fsec(x.sec))}</b>${i === bi ? ' <span style="color:var(--n);font-weight:600">record</span>' : ''}<br><small>${esc(x.d)}${x.ang !== '' && x.ang != null ? ' · fermo a ' + esc(x.ang) + '°' : ''}</small>${x.chg ? '<br>' + esc(x.chg) : ''}${x.note ? '<br><small>' + esc(x.note) + '</small>' : ''}</div>
+    <button data-del="${i}">Togli</button><div class="bar"><i style="width:${max ? x.sec / max * 100 : 0}%"></i></div></li>`).join('')
+    : '<li><div>Ancora nessuna prova. Dai una spinta alla ruota, premi Via! e poi Stop quando si ferma.</div></li>';
+  $('badges').innerHTML = BADGES.map(b => `<div class="${b[2](diary) ? 'on' : ''}"><b>★</b><strong>${b[0]}</strong><br>${b[1]}</div>`).join('');
 }
-$('ck').addEventListener('change', score); score();
+$('dlist').onclick = e => {
+  const b = e.target.closest('button[data-del]'); if (!b) return;
+  if (b.dataset.sure) { diary.splice(+b.dataset.del, 1); saveD(); drawD(); }
+  else { b.dataset.sure = 1; b.textContent = 'Sicuro?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Togli'; } }, 3000); }
+};
+let swT = null, swRaf = 0;
+const swShow = t => $('swo').textContent = (Math.round(t * 10) / 10).toFixed(1).replace('.', ',') + ' s';
+$('swb').onclick = () => {
+  if (swT === null) {
+    swT = performance.now(); $('swb').textContent = 'Stop';
+    const tick = () => { if (swT === null) return; swShow((performance.now() - swT) / 1000); swRaf = requestAnimationFrame(tick); };
+    tick();
+  } else {
+    const t = (performance.now() - swT) / 1000; swT = null; cancelAnimationFrame(swRaf);
+    swShow(t); $('dsec').value = (Math.round(t * 10) / 10); $('swb').textContent = 'Via!';
+  }
+};
+$('dform').onsubmit = e => {
+  e.preventDefault();
+  const sec = parseFloat(String($('dsec').value).replace(',', '.'));
+  if (!(sec >= 0)) { $('dsec').focus(); $('dsec').placeholder = 'Scrivi i secondi o usa il cronometro'; return; }
+  const before = Math.max(0, ...diary.map(x => x.sec));
+  diary.push({d: new Date().toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'}), sec, chg: $('dchg').value.trim(), ang: $('dang').value, note: $('dnote').value.trim()});
+  saveD(); drawD();
+  for (const id of ['dsec', 'dchg', 'dang', 'dnote']) $(id).value = ''; swShow(0);
+  if (diary.length > 1 && sec > before && !matchMedia('(prefers-reduced-motion: reduce)').matches) { $('drec').animate?.([{transform:'scale(1.25)'}, {transform:'scale(1)'}], {duration: 600}); }
+};
+addEventListener('claude:export', e => e.detail.setRows('#dlist', diary.map((x, i) => ({Prova: i + 1, Data: x.d, Secondi: x.sec, Modifica: x.chg, Angolo: x.ang, Note: x.note}))));
+drawD();
 
 /* ---------- projects ---------- */
 $('pj').innerHTML = PROJ.map(p => `<article><h3>${esc(p.t)}</h3><p>${esc(p.p)}</p><p class="mat"><b>Serve:</b> ${esc(p.m)}</p></article>`).join('');
@@ -190,7 +232,7 @@ reset();
 window.cvar = cvar;
 
 /* ---------- pages ---------- */
-const PAGES = [['storia', 'La storia'], ['catalogo', 'Il catalogo'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['collaudo', 'Il collaudo'], ['progetti', 'Progetti che girano']];
+const PAGES = [['storia', 'La storia'], ['catalogo', 'Il catalogo'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['diario', 'Il diario della ruota'], ['progetti', 'Progetti che girano']];
 PAGES.forEach(([id], i) => {
   const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
   d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna all\'inizio</a>';
