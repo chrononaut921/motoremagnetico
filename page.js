@@ -38,9 +38,8 @@ $('flt').addEventListener('click', e => {
 });
 $('tl').addEventListener('click', e => {
   const b = e.target.closest('button[data-go]'); if (!b) return;
-  const beh = {behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'};
-  if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); $('officina').scrollIntoView(beh); }
-  else { window.BENCH?.preset(b.dataset.id); $('banco').scrollIntoView(beh); }
+  if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); location.hash = 'officina'; }
+  else { window.BENCH?.preset(b.dataset.id); location.hash = 'banco'; }
 });
 addEventListener('claude:export', e => e.detail.setRows('#tl', TL.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Promessa:x.c, Idea:x.i, Esito:x.o}))));
 
@@ -189,4 +188,21 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 reset();
 window.cvar = cvar;
+
+/* ---------- pages ---------- */
+const PAGES = [['storia', 'La storia'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['collaudo', 'Il collaudo'], ['progetti', 'Progetti che girano']];
+PAGES.forEach(([id], i) => {
+  const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
+  d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna all\'inizio</a>';
+  $(id).querySelector('.in').appendChild(d);
+});
+function route() {
+  const h = location.hash.slice(1), id = PAGES.some(p => p[0] === h) ? h : 'p-home';
+  for (const p of document.querySelectorAll('.page')) p.classList.toggle('show', p.id === id);
+  for (const a of document.querySelectorAll('nav a')) a.classList.toggle('cur', a.getAttribute('href') === '#' + h && id !== 'p-home');
+  scrollTo(0, 0);
+  const cur = document.querySelector('nav a.cur'); if (cur) cur.scrollIntoView({block:'nearest', inline:'nearest'});
+  draw();
+}
+addEventListener('hashchange', route); route();
 }

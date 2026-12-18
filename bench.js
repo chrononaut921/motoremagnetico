@@ -3,11 +3,13 @@ const $ = id => document.getElementById(id);
 const cv = $('bcv'), cx = cv.getContext('2d'), gc = $('gcv'), gx = gc.getContext('2d');
 const W = 400, C = 200, RR = 110, N = 720, TAU = Math.PI * 2, K = 2.2e5, EPS2 = 144;
 const D = Math.PI / 180;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cvar = n => window.cvar ? window.cvar(n) : '#888';
 
 let st = {n:8, tilt:35, fr:.25, stator:[], coilOn:false, preset:'vgate'};
 let sel = 0, U = new Float64Array(N), T = new Float64Array(N), umin = 0, umax = 0, sticky = 0;
 let th = 0, om = 0, run = false, lastT = 0, E = null, stillFor = 0, coilActive = false, rafId = null, rbPending = false, minima = [], flat = false;
+let stops = [], flash = 0, edit = false, tq = 0;
 const schedule = () => { if (rafId === null) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
 function resetExperiment() { run = false; om = 0; E = null; coilActive = false; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 
@@ -19,12 +21,18 @@ const P = {
   minato:  {n:8, tilt:40, coil:true, s:[]},
   empty:   {n:8, tilt:0, coil:false, s:[]}
 };
+function mine() { try { return JSON.parse(localStorage.getItem('mm-designs') || '[]'); } catch (e) { return []; } }
 function preset(k) {
+  if (String(k).startsWith('my:')) {
+    const d = mine()[+k.slice(3)];
+    if (d) { drag = null; resetExperiment(); th = 0; stops = []; st = Object.assign(st, JSON.parse(JSON.stringify(d.st)), {preset:k}); sel = st.stator.length ? 0 : -1; $('pre').value = k; sync(); rebuild(); draw(); return; }
+    k = 'vgate';
+  }
   const p = P[k] || P.vgate;
   st.preset = k; st.n = p.n; st.tilt = p.tilt; st.coilOn = p.coil;
   st.stator = p.s.map(m => ({x:C + Math.cos(m.p * D) * m.r, y:C + Math.sin(m.p * D) * m.r, a:m.a}));
   sel = st.stator.length ? 0 : -1;
-  drag = null; $('pre').value = k; resetExperiment(); th = 0; sync(); rebuild(); draw();
+  drag = null; stops = []; $('pre').value = k; resetExperiment(); th = 0; sync(); rebuild(); draw();
 }
 
 function dip(x1, y1, a1, x2, y2, a2) {
@@ -53,6 +61,7 @@ function rebuild() {
     if (U[i] < umin) { umin = U[i]; mi = i; } if (U[i] > umax) umax = U[i];
   }
   sticky = mi / N * 360;
+  tq = 0; for (let i = 0; i < N; i++) tq = Math.max(tq, Math.abs(T[i]));
   flat = umax - umin < 1e-3;
   minima = [];
   if (!flat) for (let i = 0; i < N; i++) if (U[i] < U[(i + N - 1) % N] && U[i] <= U[(i + 1) % N]) minima.push(i * 360 / N);
@@ -91,7 +100,7 @@ function loop(now) {
   rafId = null;
   if (!run) return;
   let dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  const c = st.fr * .5, f0 = st.fr * .03, sub = 24, h = dt / sub;
+  const c = st.fr * 6, f0 = st.fr * Math.max(.06 * tq, .05), sub = 24, h = dt / sub;
   let drive = 0;
   const coilT = t => { if (!st.coilOn) return 0; const q = coilTorque(t); return q > 0 ? q : 0; };
   for (let k = 0; k < sub; k++) {
@@ -113,7 +122,11 @@ function loop(now) {
   }
   coilActive = st.coilOn && coilT(th) > 0;
   stillFor = Math.abs(om) < .003 ? stillFor + dt : 0;
-  if (stillFor > .6 && Math.abs(drive) <= f0 + 1e-9) { if (E) E.fric += .5 * om * om; om = 0; run = false; }
+  if (stillFor > .6 && Math.abs(drive) <= f0 + 1e-9) {
+    if (E) E.fric += .5 * om * om; om = 0; run = false;
+    stops.push(deg()); if (stops.length > 8) stops.shift(); flash = now;
+    $('vl').textContent = deg() + '°'; guideEvent('stop');
+  }
   draw();
   if (run) schedule();
 }
@@ -141,8 +154,15 @@ function draw() {
   // rotor
   cx.fillStyle = '#d8b37e'; cx.strokeStyle = '#8a5f2e'; cx.lineWidth = 3;
   cx.beginPath(); cx.arc(C, C, RR + 20, 0, TAU); cx.fill(); cx.stroke();
-  cx.strokeStyle = '#a9824f'; cx.lineWidth = 2; cx.beginPath();
+  const fl = flash && performance.now() - flash < 1400;
+  cx.strokeStyle = fl ? cn : '#a9824f'; cx.lineWidth = fl ? 5 : 2; cx.beginPath();
   cx.moveTo(C + Math.cos(th) * 20, C + Math.sin(th) * 20); cx.lineTo(C + Math.cos(th) * (RR - 16), C + Math.sin(th) * (RR - 16)); cx.stroke();
+  cx.fillStyle = cn; cx.beginPath(); cx.arc(C + Math.cos(th) * (RR - 16), C + Math.sin(th) * (RR - 16), 5, 0, TAU); cx.fill();
+  stops.forEach((a, i) => {
+    const r = a * D, x1 = C + Math.cos(r) * (RR + 22), y1 = C + Math.sin(r) * (RR + 22), x2 = C + Math.cos(r) * (RR + 34), y2 = C + Math.sin(r) * (RR + 34);
+    cx.strokeStyle = cn; cx.globalAlpha = .35 + .65 * (i + 1) / stops.length; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); cx.globalAlpha = 1;
+  });
+  if (fl && !reduce) requestAnimationFrame(() => { if (!run) draw(); });
   for (let i = 0; i < st.n; i++) {
     const p = th + i * TAU / st.n;
     magnet(cx, C + Math.cos(p) * RR, C + Math.sin(p) * RR, p + st.tilt * D, 30, 14, cn, cs);
@@ -163,12 +183,15 @@ function draw() {
   }
   // stator
   st.stator.forEach((m, i) => {
-    if (i === sel) { cx.strokeStyle = ink; cx.lineWidth = 2; cx.beginPath(); cx.arc(m.x, m.y, 22, 0, TAU); cx.stroke(); }
+    if (i === sel) { cx.fillStyle = cvar('--cu'); cx.globalAlpha = .28; cx.beginPath(); cx.arc(m.x, m.y, 25, 0, TAU); cx.fill(); cx.globalAlpha = 1; cx.strokeStyle = cvar('--cu'); cx.lineWidth = 2.5; cx.beginPath(); cx.arc(m.x, m.y, 25, 0, TAU); cx.stroke(); }
     magnet(cx, m.x, m.y, sAng(m), 28, 16, cn, cs, ink);
+    cx.fillStyle = ink; cx.font = '600 11px IBM Plex Sans, sans-serif'; cx.textAlign = 'center';
+    const ox = (m.x - C) / (Math.hypot(m.x - C, m.y - C) || 1), oy = (m.y - C) / (Math.hypot(m.x - C, m.y - C) || 1);
+    cx.fillText(i + 1, m.x + ox * 24, m.y + oy * 24 + 4);
   });
   // labels
   cx.fillStyle = mut; cx.font = '13px IBM Plex Sans, sans-serif'; cx.textAlign = 'left';
-  cx.fillText('rosso = nord · blu = sud', 10, 390);
+  cx.fillText('rosso = nord · blu = sud · ● segno rosso sulla ruota', 10, 390);
   graph();
   readouts();
 }
@@ -191,7 +214,7 @@ function graph() {
     gx.stroke();
   };
   gx.setLineDash([5, 4]); line(T, v => (Tp + B) / 2 - v / (tmax || 1) * (B - Tp) / 2 * .9, cs); gx.setLineDash([]);
-  gx.fillStyle = mut; gx.textAlign = 'right'; gx.fillText('coppia zero', R, (Tp + B) / 2 - 4);
+
   line(U, v => B - (v - umin) / span * (B - Tp), cn);
   gx.fillStyle = cn;
   for (const m of minima) { const mx = L + (R - L) * m / 360, my = B - (lookup(U, m * D) - umin) / span * (B - Tp); gx.beginPath(); gx.arc(mx, my, 4.5, 0, TAU); gx.fill(); }
@@ -248,9 +271,24 @@ function sync() {
   $('sa').disabled = !m; $('del').disabled = !m; $('flip').disabled = !m;
   $('coil').textContent = 'Bobina: ' + (st.coilOn ? 'accesa' : 'spenta'); $('coil').classList.toggle('on', st.coilOn); $('coil').setAttribute('aria-pressed', st.coilOn);
   try { window.claude?.hot?.snapshot?.(() => st); } catch (e) {}
+  try { localStorage.setItem('mm-last', JSON.stringify(st)); } catch (e) {}
+  meas();
+  $('dels').hidden = !String(st.preset).startsWith('my:');
 }
+function meas() {
+  const dia = Math.max(5, +$('dia').value || 30), k = dia / 2 / (RR + 20); // cm per unit
+  const m = st.stator[sel];
+  let t = `Calamite della ruota a ${(RR * k).toFixed(1).replace('.', ',')} cm dal mozzo.`;
+  if (m) {
+    const a = (Math.round(Math.atan2(m.y - C, m.x - C) / D) + 360) % 360, r = Math.hypot(m.x - C, m.y - C) * k;
+    t += ` Calamita fissa ${sel + 1}: a ${a}° (0° = a destra, in senso orario), a ${r.toFixed(1).replace('.', ',')} cm dal mozzo, girata di ${Math.round(+$('sa').value)}°.`;
+  }
+  $('meas').textContent = t;
+}
+$('dia').oninput = () => { try { localStorage.setItem('mm-dia', $('dia').value); } catch (e) {} meas(); };
+try { const v = localStorage.getItem('mm-dia'); if (v) $('dia').value = v; } catch (e) {}
 $('pre').onchange = e => preset(e.target.value);
-const geo = () => { resetExperiment(); sync(); rebuild(); draw(); };
+const geo = () => { resetExperiment(); stops = []; sync(); rebuild(); draw(); };
 $('rn').oninput = e => { st.n = +e.target.value; geo(); };
 $('rt').oninput = e => { st.tilt = +e.target.value; geo(); };
 $('fr').oninput = e => { st.fr = +e.target.value; sync(); };
@@ -262,7 +300,42 @@ $('add').onclick = () => {
   geo();
 };
 $('del').onclick = () => { if (sel < 0) return; drag = null; st.stator.splice(sel, 1); sel = st.stator.length - 1; geo(); };
-$('flip').onclick = () => { const m = st.stator[sel]; if (!m) return; m.a = m.a + 180; geo(); };
+$('flip').onclick = () => { const m = st.stator[sel]; if (!m) return; m.a = m.a + 180; geo(); guideEvent('flip'); };
+$('prev').onclick = () => { if (!st.stator.length) return; sel = (sel - 1 + st.stator.length) % st.stator.length; sync(); draw(); };
+$('next').onclick = () => { if (!st.stator.length) return; sel = (sel + 1) % st.stator.length; sync(); draw(); };
+$('edit').onclick = () => { edit = !edit; $('edit').textContent = edit ? 'Fine' : 'Sposta le calamite'; $('edit').classList.toggle('on', edit); $('bcw').classList.toggle('edit', edit); };
+/* saved designs */
+function fillMine() {
+  $('mine').innerHTML = mine().map((d, i) => `<option value="my:${i}"></option>`).join('');
+  mine().forEach((d, i) => $('mine').children[i].textContent = d.name);
+  $('mine').hidden = !mine().length;
+}
+$('save').onclick = () => { $('saveform').hidden = false; $('saverow').hidden = true; $('sname').value = ''; $('sname').focus(); };
+$('scancel').onclick = () => { $('saveform').hidden = true; $('saverow').hidden = false; };
+$('saveform').onsubmit = e => {
+  e.preventDefault();
+  const name = $('sname').value.trim() || ('Progetto del ' + new Date().toLocaleDateString('it-IT'));
+  const list = mine(); list.push({name, st:{n:st.n, tilt:st.tilt, fr:st.fr, coilOn:st.coilOn, stator:st.stator}});
+  try { localStorage.setItem('mm-designs', JSON.stringify(list)); } catch (err) {}
+  fillMine(); st.preset = 'my:' + (list.length - 1); $('pre').value = st.preset;
+  $('saveform').hidden = true; $('saverow').hidden = false; sync();
+};
+$('dels').onclick = () => {
+  const i = +String(st.preset).slice(3), list = mine(); list.splice(i, 1);
+  try { localStorage.setItem('mm-designs', JSON.stringify(list)); } catch (err) {}
+  fillMine(); preset('vgate');
+};
+/* first experiment guide */
+const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si ferma il segno rosso.'], ['Cambia una calamita', 'Scegli una calamita fissa (◀ ▶) e premi «Inverti i poli».'], ['Riprova', 'Dai un\'altra spinta: si ferma in un punto diverso? Il lavoro netto resta zero.']];
+let gs = 0; try { gs = +localStorage.getItem('mm-guide') || 0; } catch (e) {}
+function drawGuide() {
+  $('guide').innerHTML = STEPS.map((x, i) => `<div class="${i < gs ? 'ok' : i === gs ? 'now' : ''}"><b>${i + 1}. ${x[0]}</b>${x[1]}</div>`).join('') +
+    (gs >= 3 ? '<div class="end"><b>Bravo!</b>Ora prova a costruire la tua ruota: scegli «Nessuna calamita fissa», aggiungi le calamite e salva il progetto.</div>' : '');
+}
+function guideEvent(ev) {
+  if ((gs === 0 && ev === 'stop') || (gs === 1 && ev === 'flip') || (gs === 2 && ev === 'stop')) { gs++; try { localStorage.setItem('mm-guide', gs); } catch (e) {} drawGuide(); }
+}
+drawGuide(); fillMine();
 $('push').onclick = push;
 $('stop').onclick = () => { stop(); draw(); };
 $('coil').onclick = () => {
@@ -274,10 +347,11 @@ $('coil').onclick = () => {
 let drag = null;
 function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * W]; }
 cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && !edit) return;
   const [x, y] = pos(e);
   let best = -1, bd = 26 * 26;
   st.stator.forEach((m, i) => { const d = (m.x - x) ** 2 + (m.y - y) ** 2; if (d < bd) { bd = d; best = i; } });
-  if (best >= 0 && !drag) { sel = best; drag = {id:e.pointerId, ox:x - st.stator[best].x, oy:y - st.stator[best].y}; cv.setPointerCapture(e.pointerId); resetExperiment(); sync(); draw(); }
+  if (best >= 0 && !drag) { sel = best; drag = {id:e.pointerId, ox:x - st.stator[best].x, oy:y - st.stator[best].y}; cv.setPointerCapture(e.pointerId); sync(); draw(); }
 });
 cv.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -286,6 +360,7 @@ cv.addEventListener('pointermove', e => {
   const d = Math.hypot(nx - C, ny - C);
   if (d < 1e-6) return;
   if (d < RR + 36) { const k = (RR + 36) / d; nx = C + (nx - C) * k; ny = C + (ny - C) * k; }
+  if (!drag.moved) { drag.moved = true; resetExperiment(); stops = []; }
   m.x = Math.max(14, Math.min(W - 14, nx)); m.y = Math.max(14, Math.min(W - 14, ny));
   if (!rbPending) { rbPending = true; requestAnimationFrame(() => { rbPending = false; rebuild(); draw(); }); }
 });
@@ -298,7 +373,10 @@ new MutationObserver(draw).observe(document.documentElement, {attributes:true, a
 window.BENCH = {preset};
 const boot = d => {
   if (d && d.stator) { st = Object.assign(st, d); E = null; sel = st.stator.length ? 0 : -1; $('pre').value = st.preset; sync(); rebuild(); draw(); }
-  else preset('vgate');
+  else {
+    let last = null; try { last = JSON.parse(localStorage.getItem('mm-last') || 'null'); } catch (e) {}
+    if (last && Array.isArray(last.stator)) boot(last); else preset('vgate');
+  }
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il motore magnetico</title>
 <meta name="claude:search" content="Un sito interattivo in italiano sulla storia dei motori magnetici e delle macchine a energia libera, da Peregrinus a Perendev, Steorn e Yildiz. Si possono aprire le macchine in 3D con vista esplosa, provare disposizioni di magneti su un banco di prova simulato con grafico dell'energia, e imparare le regole del magnetismo con linee di campo interattive. Stile da officina: rosso calamita, blu polo sud, rame.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c42a1f'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23d9b27a'/%3E%3Crect x='44' y='27' width='9' height='10' fill='%23fff'/%3E%3Crect x='11' y='27' width='9' height='10' fill='%232a5fc4'/%3E%3Crect x='27' y='9' width='10' height='9' fill='%23fff'/%3E%3Crect x='27' y='46' width='10' height='9' fill='%232a5fc4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2334383e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -37,9 +38,14 @@ nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px soli
 nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto;white-space:nowrap}
 nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600;font-size:15px}
 nav a:hover{background:var(--pan)}
+nav a.cur{background:var(--ink);color:var(--bg)}nav a.home{padding:0}nav a.home .s{padding:10px 9px}
+.page{display:none}[hidden]{display:none!important}nav a.home{display:inline-flex;align-items:center}.page.show{display:block}
+.nextp{display:flex;justify-content:flex-end;margin-top:28px}.nextp a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+nav .s{display:none}
+@media(max-width:600px){nav .l,nav b{display:none}nav .s{display:inline}nav a{padding:10px 9px}}
 nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);margin-right:8px;padding:10px 4px}
 </style>
-<nav><div class="scroll"><b>⟲ Motore magnetico</b><a href="#storia">La storia</a><a href="#officina">Officina 3D</a><a href="#banco">Banco di prova</a><a href="#regole">Le regole</a><a href="#collaudo">Il collaudo</a><a href="#progetti">Progetti che girano</a></div></nav>
+<nav><div class="scroll"><a href="#" class="home" aria-label="Pagina iniziale"><b>⟲ Motore magnetico</b><span class="s">⟲ Inizio</span></a><a href="#storia"><span class="l">La storia</span><span class="s">Storia</span></a><a href="#officina"><span class="l">Officina 3D</span><span class="s">3D</span></a><a href="#banco"><span class="l">Banco di prova</span><span class="s">Banco</span></a><a href="#regole"><span class="l">Le regole</span><span class="s">Regole</span></a><a href="#collaudo"><span class="l">Il collaudo</span><span class="s">Collaudo</span></a><a href="#progetti"><span class="l">Progetti che girano</span><span class="s">Progetti</span></a></div></nav>
 
 <style>
 .hero{background:var(--hero);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
@@ -54,7 +60,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @keyframes spin{0%{transform:rotate(0)}70%{transform:rotate(330deg)}82%{transform:rotate(318deg)}90%{transform:rotate(324deg)}100%{transform:rotate(360deg)}}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.hero svg{max-height:340px}}
 </style>
-<header class="band hero">
+<div class="page" id="p-home"><header class="band hero">
   <div>
     <div class="ded">Per papà · Natale 2026</div>
     <h1>Il grande libro del motore magnetico</h1>
@@ -69,6 +75,8 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <ellipse cx="260" cy="470" rx="230" ry="18" fill="#000" opacity=".22"/>
     <rect x="40" y="430" width="440" height="34" rx="6" fill="url(#wd)"/><rect x="40" y="430" width="440" height="6" rx="3" fill="#f2dcb6"/>
     <rect x="248" y="250" width="24" height="185" fill="#b78a52"/>
+    <rect x="180" y="436" width="160" height="23" rx="3" fill="#d9b25a" stroke="#8a6a24"/><circle cx="189" cy="447.5" r="2.5" fill="#8a6a24"/><circle cx="331" cy="447.5" r="2.5" fill="#8a6a24"/>
+    <text x="260" y="452" text-anchor="middle" fill="#4a3510" font-size="13" font-weight="600" font-family="IBM Plex Sans, sans-serif">Officina di Pio</text>
     <g fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5">
       <circle cx="260" cy="250" r="215"/><circle cx="260" cy="250" r="232" stroke-dasharray="4 8"/>
     </g>
@@ -86,6 +94,27 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <path d="M70 126 L120 160" stroke="#fff" stroke-width="1.5"/>
   </svg>
 </header>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.tiles a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px 18px 16px;min-height:120px}
+.tiles a:hover{border-color:var(--n)}
+.tiles b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-size:22px;line-height:1.1;margin-bottom:6px}
+.tiles span{color:var(--mut);font-size:15.5px}
+.tiles a:nth-child(3){border-color:var(--n);border-width:2.5px}
+@media(max-width:800px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.tiles{grid-template-columns:1fr}.tiles a{min-height:0}}
+</style>
+<section class="band"><div class="in">
+  <h2>Cosa vuoi fare oggi?</h2>
+  <div class="tiles">
+    <a href="#storia"><b>La storia</b><span>Diciotto macchine, da Bhaskara a Yildiz: cosa promettevano e cosa è successo.</span></a>
+    <a href="#officina"><b>Officina 3D</b><span>Apri le macchine e smontale pezzo per pezzo.</span></a>
+    <a href="#banco"><b>Banco di prova</b><span>Metti le tue calamite su una ruota e guarda dove si ferma. Si possono salvare i progetti.</span></a>
+    <a href="#regole"><b>Le regole</b><span>Il magnetismo spiegato sul banco di lavoro, con le linee di campo da toccare.</span></a>
+    <a href="#collaudo"><b>Il collaudo</b><span>Otto prove per capire se una macchina gira davvero da sola.</span></a>
+    <a href="#progetti"><b>Progetti che girano</b><span>Quattro costruzioni con legno e calamite che funzionano davvero.</span></a>
+  </div>
+</div></section></div>
 
 <style>
 .tl-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:22px}
@@ -109,7 +138,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .why>div+div{border-color:var(--s)}
 @media(max-width:700px){.why{grid-template-columns:1fr}}
 </style>
-<section class="band" id="storia"><div class="in">
+<section class="band page" id="storia"><div class="in">
   <div class="tl-head">
     <div><h2>Otto secoli di ruote che dovevano girare per sempre</h2>
     <p class="lede">Ogni scheda dice cosa si prometteva, come doveva funzionare e cosa è successo quando qualcuno ha controllato. Dove c'è un modello 3D o una prova al banco, trovi il pulsante.</p></div>
@@ -154,17 +183,18 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .tabs button{font-size:15px}
 @media(max-width:900px){.ws{grid-template-columns:1fr}}
 </style>
-<section class="band" id="officina"><div class="in">
+<section class="band page" id="officina"><div class="in">
   <h2>Officina 3D: smonta le macchine</h2>
-  <p class="lede">Ricostruzioni semplificate dai disegni di brevetto e dalle descrizioni degli inventori: le macchine come <i>dicevano</i> che fossero. Il movimento è un'animazione dell'idea, non un calcolo: per sperimentare con le forze vere c'è il banco di prova. Trascina per girare, usa il cursore per esplodere i pezzi.</p>
+  <p class="lede">Ricostruzioni semplificate dai disegni di brevetto e dalle descrizioni degli inventori: le macchine come <i>dicevano</i> che fossero. Il movimento è un'animazione dell'idea, non un calcolo: per sperimentare con le forze vere c'è il banco di prova. Trascina per girare, premi «Smontala!» per vedere i pezzi.</p>
   <div class="tabs" id="mtabs" role="group" aria-label="Scegli la macchina"></div>
   <div class="ws">
     <div>
       <div class="stage" id="stage"><div class="ld" id="ld">Caricamento dell'officina…</div><div class="hint">modello illustrativo · trascina per ruotare</div></div>
       <div class="ctl">
-        <label for="xp">Esploso</label><input type="range" id="xp" min="0" max="1" step="0.01" value="0.35">
+        <label for="xp">Smonta</label><input type="range" id="xp" min="0" max="1" step="0.01" value="0.35">
         <button id="kick" class="pri">Dai una spinta</button>
       </div>
+      <div class="btns" style="margin-top:10px"><button id="xpb">Smontala!</button><button id="view">Vista iniziale</button></div>
       <ol class="parts" id="plist"></ol>
       <div class="ctl" id="battrow" style="grid-template-columns:auto minmax(0,1fr)">
         <button id="batt">Batteria: spenta</button><span id="battmsg" style="color:var(--mut);font-size:15px"></span>
@@ -176,14 +206,15 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 
 <style>
 .bench{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:18px}
-.bc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:none}
+.bc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:pan-y}
+.bc.edit{touch-action:none;outline:3px solid var(--n)}
 .bc canvas{display:block;width:100%;aspect-ratio:1}
 .panel{display:flex;flex-direction:column;gap:14px}
 .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
 .row output{text-align:right;font-variant-numeric:tabular-nums}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns button{font-size:15px}
-.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .big div{background:var(--pan);border-radius:8px;padding:10px 12px}
 .big b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
 .big span{font-size:13.5px;color:var(--mut)}
@@ -192,6 +223,21 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .graph .lg{font-size:13.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap}
 .papa{background:var(--hero);color:#fff;border-radius:10px;padding:14px 18px;margin-top:6px;max-width:760px;font-size:16.5px}
 .papa b{display:block;font-size:19px}
+.guide{margin:16px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.guide div{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--mut)}
+.guide div.now{border-color:var(--n);color:var(--ink);background:var(--card)}
+.guide div.ok{color:var(--ink)}.guide div.ok b::after{content:" ✓";color:var(--n)}
+.guide b{display:block;color:var(--ink)}
+.guide .end{grid-column:1/-1;border-color:var(--cu);color:var(--ink)}
+@media(max-width:700px){.guide{grid-template-columns:1fr}.guide div:not(.now):not(.end){display:none}}
+.sel{width:100%;min-height:44px;margin-top:6px;border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink);border:1.5px solid var(--ink)}
+.sum{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.editb{position:absolute;right:10px;top:10px;display:none;background:var(--card)}
+.editb.on{background:var(--n);color:#fff;border-color:var(--n)}
+@media(pointer:coarse){.editb{display:inline-flex;align-items:center}}
+.meas{font-size:15px;margin:0;background:var(--pan);border-radius:8px;padding:8px 12px}
+.garage{margin-top:26px;border-top:4px solid var(--cu);padding-top:14px}
+.garage ol{padding-left:22px;margin:0;max-width:80ch}.garage li{margin-bottom:6px}
 .verdict{border-left:4px solid var(--n);padding:6px 0 6px 14px;font-size:16px}
 .ebar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--pan);font-size:12.5px;color:#fff;font-weight:600}
 .ebar div{transition:width .2s}
@@ -199,55 +245,74 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}}
 @media(max-width:600px){.big b{font-size:clamp(17px,5vw,21px);overflow-wrap:anywhere}.big div{padding:9px 7px}.row{grid-template-columns:8em minmax(0,1fr) 3em}}
 </style>
-<section class="band" id="banco"><div class="in">
+<section class="band page" id="banco"><div class="in">
   <h2>Banco di prova: metti alla prova un progetto</h2>
-  <p class="lede">Un rotore con i suoi magneti, uno statore con i tuoi. Trascina i magneti dello statore (quelli con il bordo), girali, aggiungine. Il computer calcola le forze tra i magneti con un modello semplificato, poi tu dai una spinta e guardi cosa succede. È lo stesso esperimento che si fa in garage, solo più veloce e senza dita pizzicate.</p>
-  <div class="papa"><b>Papà, qui puoi provare le tue idee.</b> Cambia l'inclinazione delle calamite, spostale, inventa una disposizione nuova. Poi confrontiamo quello che succede sullo schermo con quello che succede sulla tua ruota di legno.</div>
+  <p class="lede">Una ruota con le sue calamite (il rotore) e delle calamite fisse intorno (lo statore). Sposta e gira le calamite fisse, dai una spinta e guarda cosa succede. È lo stesso esperimento che si fa in garage, solo più veloce e senza dita pizzicate.</p>
+  <div class="papa"><b>Papà, qui puoi provare le tue idee.</b> Cambia l'angolo delle calamite, spostale, inventa una disposizione nuova e salvala. Poi confrontiamo quello che succede sullo schermo con quello che succede sulla tua ruota di legno.</div>
+  <div class="guide" id="guide"></div>
   <div class="bench">
     <div>
-      <div class="bc o2"><canvas id="bcv" aria-label="Banco di prova: rotore e magneti dello statore"></canvas></div>
+      <div class="bc o2" id="bcw"><canvas id="bcv" aria-label="Banco di prova: la ruota e le calamite fisse"></canvas><button id="edit" class="editb">Sposta le calamite</button></div>
       <div class="btns o3" style="margin-top:12px">
         <button id="push" class="pri">Dai una spinta</button>
         <button id="stop">Ferma</button>
         <button id="coil" aria-pressed="false">Bobina: spenta</button>
       </div>
+      <p class="verdict o4" id="verd" aria-live="polite"></p>
     </div>
     <div class="panel">
       <div class="o1"><label for="pre" style="font-weight:600">Parti da un progetto</label>
-        <select id="pre" style="width:100%;min-height:44px;margin-top:6px;border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink);border:1.5px solid var(--ink)">
+        <select id="pre" class="sel">
+          <optgroup label="Esempi">
           <option value="vgate">Ruota a V (V-gate)</option>
           <option value="spiral">Statore a spirale</option>
           <option value="perendev">Tutti inclinati (tipo Perendev)</option>
-          <option value="single">Un solo magnete fisso</option>
+          <option value="single">Una sola calamita fissa</option>
           <option value="minato">Ruota di Minato con bobina</option>
-          <option value="empty">Statore vuoto: costruisci tu</option>
-        </select></div>
-      <details class="o8" open id="regola"><summary style="font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer">Regola i magneti</summary><div class="panel">
-      <div class="row"><label for="rn">Magneti sul rotore</label><input type="range" id="rn" min="1" max="16" step="1" value="8"><output id="rno">8</output></div>
-      <div class="row"><label for="rt">Inclinazione rotore</label><input type="range" id="rt" min="-80" max="80" step="1" value="35"><output id="rto">35°</output></div>
-      <div class="row"><label for="sa">Magnete scelto: rotazione</label><input type="range" id="sa" min="-180" max="180" step="1" value="0"><output id="sao">0°</output></div>
-      <div class="row"><label for="fr">Attrito</label><input type="range" id="fr" min="0" max="1" step="0.01" value="0.25"><output id="fro">0.25</output></div>
-      <div class="btns"><button id="add">+ Magnete statore</button><button id="del">− Togli il magnete selezionato</button><button id="flip">Inverti i poli</button></div>
-      <p style="font-size:14px;color:var(--mut);margin:0">Ogni volta che sposti un magnete comincia una misura nuova.</p>
-      </div></details>
-      <div class="big o4">
-        <div><b id="vw">0,00</b><span>lavoro netto in un giro</span></div>
+          <option value="empty">Nessuna calamita fissa: costruisci tu</option>
+          </optgroup>
+          <optgroup label="I miei progetti" id="mine"></optgroup>
+        </select>
+        <div class="btns" style="margin-top:8px" id="saverow"><button id="save">Salva questo progetto</button><button id="dels" hidden>Elimina dai miei progetti</button></div>
+        <form id="saveform" hidden style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="sname" maxlength="40" placeholder="Nome, es. Prova del 27 dicembre" style="flex:1 1 12em;min-height:44px;padding:0 10px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink)"><button class="pri">Salva</button><button type="button" id="scancel">Annulla</button></form>
+      </div>
+      <div class="big o5">
         <div><b id="vs">—</b><span>posizioni dove le piace fermarsi</span></div>
+        <div><b id="vl">—</b><span>ultimo arresto del segno rosso</span></div>
+        <div><b id="vw">0,00</b><span>lavoro netto in un giro</span></div>
         <div><b id="vr">0</b><span>giri/min simulati</span></div>
       </div>
-      <div class="graph o5">
+      <div class="graph o6">
         <canvas id="gcv" aria-label="Grafico dell'energia magnetica lungo un giro"></canvas>
-        <div class="lg"><span style="color:var(--n)">━ energia potenziale (colline)</span><span style="color:var(--s)">╍ coppia (spinta sul rotore)</span><span style="color:var(--n)">● posizioni di riposo</span><span>▼ posizione attuale</span><span>scale indipendenti</span></div>
+        <div class="lg"><span style="color:var(--n)">━ energia (colline)</span><span style="color:var(--s)">╍ spinta sulla ruota</span><span style="color:var(--n)">● posizioni di riposo</span><span>▼ posizione attuale</span></div>
       </div>
-      <div class="o6">
-        <div style="font-weight:600;font-size:15px;margin-bottom:6px">Bilancio dell'energia dall'ultima spinta</div>
-        <div class="ebar" id="ebar"></div>
+      <details class="o7"><summary class="sum">Voglio vedere i dettagli dell'energia</summary>
+        <div class="ebar" id="ebar" style="margin-top:8px"></div>
         <div style="font-size:13.5px;color:var(--mut);margin-top:4px" id="eleg"></div>
-      </div>
-      <p class="verdict o7" id="verd" aria-live="polite"></p>
+      </details>
+      <details class="o8" open id="regola"><summary class="sum">Regola le calamite</summary><div class="panel" style="margin-top:8px">
+      <div class="row"><label for="rn">Calamite sulla ruota</label><input type="range" id="rn" min="1" max="16" step="1" value="8"><output id="rno">8</output></div>
+      <div class="row"><label for="rt">Angolo delle calamite sulla ruota</label><input type="range" id="rt" min="-80" max="80" step="1" value="35"><output id="rto">35°</output></div>
+      <div class="row"><label for="sa">Calamita fissa scelta: rotazione</label><input type="range" id="sa" min="-180" max="180" step="1" value="0"><output id="sao">0°</output></div>
+      <div class="row"><label for="fr">Attrito</label><input type="range" id="fr" min="0" max="1" step="0.01" value="0.25"><output id="fro">0.25</output></div>
+      <div class="btns"><button id="prev" aria-label="Calamita fissa precedente">◀</button><button id="next" aria-label="Calamita fissa successiva">▶</button><button id="add">+ Calamita fissa</button><button id="del">− Togli la scelta</button><button id="flip">Inverti i poli</button></div>
+      <div class="row"><label for="dia">Diametro della tua ruota</label><input type="number" id="dia" min="5" max="200" step="1" value="30" style="min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);padding:0 8px;width:100%"><output>cm</output></div>
+      <p id="meas" class="meas"></p>
+      <p style="font-size:14px;color:var(--mut);margin:0">Ogni volta che sposti una calamita comincia una misura nuova.</p>
+      </div></details>
     </div>
   </div>
-  <p style="font-size:14px;color:var(--mut);margin-top:14px">Il banco usa un modello semplificato di piccoli dipoli nel piano; la bobina è un magnete ideale che si accende e si spegne. Serve a confrontare disposizioni diverse e a capire il bilancio dell'energia. Energie e velocità sono in unità di comodo: per conoscere le forze e le perdite del tuo motore servono misure sul prototipo.</p>
+  <div class="garage">
+    <h3>Esperimento in garage: dove si ferma la tua ruota?</h3>
+    <ol>
+      <li>Fai un segno rosso a matita su un raggio della tua ruota, come il segno rosso sulla ruota qui sopra.</li>
+      <li>Senza spingere, mettila con il segno in alto e lasciala andare. Annota l'angolo dove si ferma.</li>
+      <li>Ripeti partendo da 4 o 5 posizioni diverse.</li>
+      <li>Sul banco, metti le calamite come sulla tua ruota (il diametro aiuta a misurare) e dai qualche spinta: i trattini rossi sul bordo segnano dove si è fermato il segno.</li>
+      <li>Se gli arresti veri e quelli simulati cadono negli stessi punti, il banco descrive bene la tua ruota e puoi usarlo per provare le modifiche prima di prendere il trapano.</li>
+    </ol>
+  </div>
+  <p style="font-size:14px;color:var(--mut);margin-top:14px">Il banco usa un modello semplificato di piccoli dipoli nel piano; la bobina è un magnete ideale che si accende e si spegne. Serve a confrontare disposizioni diverse e a capire il bilancio dell'energia. Energie e velocità sono in unità di comodo: per conoscere le forze e le perdite della tua ruota servono misure sul prototipo.</p>
 </div></section>
 
 <style>
@@ -261,7 +326,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @media(max-width:960px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.fe{grid-template-columns:1fr}}
 @media(max-width:620px){.rules{grid-template-columns:1fr}}
 </style>
-<section class="band" id="regole"><div class="in">
+<section class="band page" id="regole"><div class="in">
   <h2>Il magnetismo sul banco di lavoro</h2>
   <p class="lede">Otto idee che spiegano quasi tutto quello che succede su un banco con legno e calamite. Comincia giocando con le linee di campo.</p>
   <div class="fe">
@@ -286,7 +351,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .score{font-family:Archivo,sans-serif;font-stretch:112%;font-size:40px;color:var(--n);line-height:1}
 @media(max-width:760px){.ck{grid-template-columns:1fr}}
 </style>
-<section class="band" id="collaudo"><div class="in">
+<section class="band page" id="collaudo"><div class="in">
   <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:end">
     <div><h2>Il collaudo: come capire se una macchina gira davvero da sola</h2>
     <p class="lede">La lista che userebbe un ingegnere davanti a un video o a un prototipo, compreso il tuo. Spunta quello che la macchina ha superato.</p></div>
@@ -305,7 +370,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @media(max-width:960px){.pj{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.pj{grid-template-columns:1fr}}
 </style>
-<section class="band" id="progetti"><div class="in">
+<section class="band page" id="progetti"><div class="in">
   <h2>Progetti con legno e calamite che girano davvero</h2>
   <p class="lede">Per chi ha già un banco pieno di magneti: macchine che si costruiscono in un weekend e che funzionano. Alcune sembrano magia anche sapendo come vanno.</p>
   <div class="pj" id="pj"></div>

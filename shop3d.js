@@ -27,7 +27,7 @@ $('mtabs').innerHTML = ORDER.map(k => `<button data-k="${k}">${INFO[k].t.replace
 
 function fallback() {
   const ld = $('ld'); if (ld) ld.textContent = 'Il 3D non si è potuto caricare su questo dispositivo. Le schede a destra funzionano comunque.';
-  for (const id of ['xp', 'kick', 'batt']) $(id).disabled = true;
+  for (const id of ['xp', 'kick', 'batt', 'xpb', 'view']) $(id).disabled = true;
   $('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) showInfo(b.dataset.k); };
   window.SHOP = {show: showInfo};
   showInfo('perendev');
@@ -39,7 +39,7 @@ function showInfo(k) {
   const m = INFO[k];
   for (const b of $('mtabs').children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); }
   info.innerHTML = `<h3>${m.t}</h3><div style="color:var(--mut);font-size:15px">${m.d}</div><h4 class="s">Come doveva funzionare</h4><p>${m.h}</p><h4>Cosa osservare durante la prova</h4><p>${m.k}</p><button id="tob">Prova un principio simile al banco</button>`;
-  $('tob').onclick = () => { window.BENCH?.preset(m.b); $('banco').scrollIntoView(beh()); };
+  $('tob').onclick = () => { window.BENCH?.preset(m.b); location.hash = 'banco'; };
   $('battrow').style.display = m.batt ? '' : 'none';
 }
 
@@ -206,6 +206,8 @@ function build(k) {
   cur = {k, g:new T.Group()}; scene.add(cur.g);
   ang = 0; vel = 0; ballT = -1; batt = false; $('batt').textContent = 'Batteria: spenta'; $('batt').classList.remove('on'); $('battmsg').textContent = '';
   B[k]();
+  cur.dist0 = dist; yaw = .7; pitch = .45;
+  $('xpb').textContent = xp > .5 ? 'Rimontala' : 'Smontala!';
   labelMode();
   showInfo(k);
   applyXp();
@@ -236,7 +238,10 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', () => dragging = null);
 
-$('xp').oninput = e => { xp = +e.target.value; applyXp(); };
+$('xp').oninput = e => { xp = +e.target.value; xpT = null; applyXp(); };
+let xpT = null;
+$('xpb').onclick = () => { xpT = xp > .5 ? 0 : 1; $('xpb').textContent = xpT ? 'Rimontala' : 'Smontala!'; };
+$('view').onclick = () => { yaw = .7; pitch = .45; dist = cur.dist0 || 11; };
 $('kick').onclick = () => {
   if (cur.mode === 'ball') { ballT = 0; return; }
   vel += cur.mode === 'lin' ? 3.2 : 5.5;
@@ -256,6 +261,10 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (xpT !== null) {
+    xp += Math.sign(xpT - xp) * Math.min(Math.abs(xpT - xp), reduce ? 1 : dt * 1.4);
+    $('xp').value = xp; applyXp(); if (xp === xpT) xpT = null;
+  }
   // motion
   if (cur.mode === 'rot' || cur.mode === 'orbit' || cur.mode === 'lin') {
     const n = cur.cog || 8, A = cur.mode === 'lin' ? 2.2 : 1.6;
