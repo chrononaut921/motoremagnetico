@@ -45,7 +45,30 @@ function drawArch() {
 }
 $('cfam').innerHTML = `<button class="on" data-f="all" aria-pressed="true">Tutte</button>` + Object.entries(FAM).map(([k, v]) => `<button data-f="${k}" aria-pressed="false">${v[0]}</button>`).join('');
 $('cfam').onclick = e => { const b = e.target.closest('button'); if (!b) return; afam = b.dataset.f; for (const x of $('cfam').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } $('cfd').textContent = afam === 'all' ? '' : FAM[afam][1]; drawArch(); };
-for (const [id, v] of [['vcards', 'cards'], ['vline', 'line']]) $(id).onclick = () => { aview = v; $('vcards').classList.toggle('on', v === 'cards'); $('vline').classList.toggle('on', v === 'line'); $('vcards').setAttribute('aria-pressed', v === 'cards'); $('vline').setAttribute('aria-pressed', v === 'line'); drawArch(); };
+for (const [id, v] of [['vcards', 'cards'], ['vline', 'line']]) $(id).onclick = () => {
+  $('vcards').classList.toggle('on', v === 'cards'); $('vline').classList.toggle('on', v === 'line');
+  $('vcards').setAttribute('aria-pressed', v === 'cards'); $('vline').setAttribute('aria-pressed', v === 'line');
+  $('vcd').hidden = v !== 'cards'; $('vtl').hidden = v !== 'line';
+};
+/* il racconto */
+const KC = {mag:'var(--n)', ele:'var(--cu)', alt:'var(--s)', old:'var(--mut)'};
+const KN = {mag:'solo magneti', ele:'magneti + elettricità', alt:'altre energie', old:'antenati'};
+function drawTL(f) {
+  $('tl').innerHTML = TL.filter(e => f === 'all' || e.k === f).map(e => {
+    let lk = '';
+    if (e.m) { const [kind, id] = e.m.split(':'); lk = `<div class="lk"><button data-go="${kind}" data-id="${id}">${kind === '3d' ? 'Apri in 3D' : 'Prova al banco'}</button></div>`; }
+    return `<li style="--k:${KC[e.k]}"><div class="yr">${esc(e.y)}</div><h3>${esc(e.n)}<span class="tag">${KN[e.k]}</span></h3><div class="who">${esc(e.w)}</div>
+    <div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}</li>`;
+  }).join('');
+}
+$('flt').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('flt').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } drawTL(b.dataset.f); };
+$('tl').onclick = e => {
+  const b = e.target.closest('button[data-go]'); if (!b) return;
+  if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); location.hash = 'officina'; }
+  else { window.BENCH?.preset(b.dataset.id); location.hash = 'banco'; }
+};
+drawTL('all');
+addEventListener('claude:export', e => e.detail.setRows('#tl', TL.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Promessa:x.c, Idea:x.i, Esito:x.o}))));
 $('arch').onclick = e => {
   const b = e.target.closest('button[data-go]'); if (!b) return;
   if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); location.hash = 'officina'; }
@@ -73,61 +96,6 @@ function drawProj() {
 $('pfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; pdiff = b.dataset.d; drawProj(); };
 function openProj(id) { pdiff = 'Tutti'; drawProj(); const d = $('pj-' + id); if (d) { d.open = true; d.scrollIntoView({block:'start'}); } }
 drawProj();
-
-/* ---------- motore Boscheri: versioni, domande, diario ---------- */
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let vers = load('mm-vers', '[]'), qs = load('mm-qs', '[]'), diary = load('mm-diary', '[]');
-const today = () => new Date().toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'});
-function drawVQ() {
-  $('vers').innerHTML = vers.length ? vers.map((v, i) => `<li><b>${esc(v.t)}</b> <small style="color:var(--mut)">${esc(v.d)}</small><button data-dv="${i}">Togli</button></li>`).join('') : '<li style="color:var(--mut)">Aggiungi la prima versione della tua ruota.</li>';
-  $('qs').innerHTML = qs.length ? qs.map((q, i) => `<li>${esc(q.t)}<button data-dq="${i}">Togli</button></li>`).join('') : '<li style="color:var(--mut)">Cosa vuoi scoprire con le prossime prove?</li>';
-}
-$('vform').onsubmit = e => { e.preventDefault(); const t = $('vname').value.trim(); if (!t) return; vers.push({t, d:today()}); store('mm-vers', vers); $('vname').value = ''; drawVQ(); };
-$('qform').onsubmit = e => { e.preventDefault(); const t = $('qtext').value.trim(); if (!t) return; qs.push({t}); store('mm-qs', qs); $('qtext').value = ''; drawVQ(); };
-function twoTap(b, fn) {
-  if (b.dataset.sure) fn();
-  else { b.dataset.sure = 1; b.textContent = 'Sicuro?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Togli'; } }, 3000); }
-}
-$('vers').onclick = e => { const b = e.target.closest('button[data-dv]'); if (b) twoTap(b, () => { vers.splice(+b.dataset.dv, 1); store('mm-vers', vers); drawVQ(); }); };
-$('qs').onclick = e => { const b = e.target.closest('button[data-dq]'); if (b) twoTap(b, () => { qs.splice(+b.dataset.dq, 1); store('mm-qs', qs); drawVQ(); }); };
-
-const TCOL = {'Prova':'var(--s)', 'Osservazione':'var(--cu)', 'Ipotesi':'var(--mut)', 'Risultato inatteso':'var(--n)'};
-let dtype = 'Prova';
-const fsec = v => { v = +v; return v >= 60 ? Math.floor(v / 60) + ' min ' + Math.round(v % 60) + ' s' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' s'; };
-function drawD() {
-  const secs = diary.filter(x => x.sec !== '' && x.sec != null && !isNaN(x.sec)).map(x => +x.sec);
-  $('drec').textContent = secs.length ? fsec(Math.max(...secs)) : '—';
-  $('dn').textContent = diary.length;
-  $('dlist').innerHTML = diary.length ? diary.map((x, i) => ({x, i})).reverse().map(({x, i}) => {
-    const t = x.type || 'Prova';
-    return `<li style="--k:${TCOL[t] || 'var(--line)'}"><div><span class="tt">${esc(t)}</span> <small>${esc(x.d)}</small><br>${esc(x.txt || x.chg || '')}${x.note ? '<br><small>' + esc(x.note) + '</small>' : ''}${x.sec !== '' && x.sec != null ? '<br><small>Rotazione: ' + esc(fsec(x.sec)) + (x.ang !== '' && x.ang != null ? ' · fermo a ' + esc(x.ang) + '°' : '') + '</small>' : ''}</div><button data-del="${i}">Togli</button></li>`;
-  }).join('') : '<li><div>Il diario è vuoto. Prima annotazione: un\'ipotesi su cosa vuoi migliorare nella ruota.</div></li>';
-}
-$('dtype').onclick = e => { const b = e.target.closest('button'); if (!b) return; dtype = b.dataset.t; for (const x of $('dtype').children) x.classList.toggle('on', x === b); };
-$('dlist').onclick = e => { const b = e.target.closest('button[data-del]'); if (b) twoTap(b, () => { diary.splice(+b.dataset.del, 1); store('mm-diary', diary); drawD(); }); };
-let swT = null, swRaf = 0;
-const swShow = t => $('swo').textContent = (Math.round(t * 10) / 10).toFixed(1).replace('.', ',') + ' s';
-$('swb').onclick = () => {
-  if (swT === null) {
-    swT = performance.now(); $('swb').textContent = 'Stop';
-    const tick = () => { if (swT === null) return; swShow((performance.now() - swT) / 1000); swRaf = requestAnimationFrame(tick); };
-    tick();
-  } else {
-    const t = (performance.now() - swT) / 1000; swT = null; cancelAnimationFrame(swRaf);
-    swShow(t); $('dsec').value = Math.round(t * 10) / 10; $('swb').textContent = 'Via!';
-  }
-};
-$('dform').onsubmit = e => {
-  e.preventDefault();
-  const txt = $('dtxt').value.trim(), sv = String($('dsec').value).replace(',', '.'), sec = sv === '' ? '' : parseFloat(sv);
-  if (!txt && sec === '') { $('dtxt').focus(); return; }
-  diary.push({type:dtype, d:today(), txt, sec: isNaN(sec) ? '' : sec, ang:$('dang').value});
-  store('mm-diary', diary); drawD();
-  for (const id of ['dtxt', 'dsec', 'dang']) $(id).value = ''; swShow(0);
-};
-addEventListener('claude:export', e => e.detail.setRows('#dlist', diary.map((x, i) => ({N: i + 1, Tipo: x.type || 'Prova', Data: x.d, Testo: x.txt || x.chg || '', Secondi: x.sec, Angolo: x.ang}))));
-drawVQ(); drawD();
 
 /* ---------- field explorer ---------- */
 const fc = $('fcv'), fx = fc.getContext('2d');
@@ -259,7 +227,7 @@ window.cvar = cvar;
 
 
 /* ---------- pages ---------- */
-const PAGES = [['boscheri', 'Il motore Boscheri'], ['banco', 'Banco di prova'], ['archivio', 'L\'archivio'], ['segreti', 'I segreti del magnetismo'], ['officina', 'Officina']];
+const PAGES = [['storia', 'La storia'], ['banco', 'Banco di prova'], ['segreti', 'I segreti del magnetismo'], ['officina', 'Officina']];
 PAGES.forEach(([id], i) => {
   const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
   d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna al laboratorio</a>';
