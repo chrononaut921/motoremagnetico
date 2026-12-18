@@ -45,7 +45,7 @@ nav .s{display:none}
 @media(max-width:600px){nav .l,nav b{display:none}nav .s{display:inline}nav a{padding:10px 9px}}
 nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);margin-right:8px;padding:10px 4px}
 </style>
-<nav><div class="scroll"><a href="#" class="home" aria-label="Pagina iniziale"><b>⟲ Motore magnetico</b><span class="s">⟲ Inizio</span></a><a href="#storia"><span class="l">La storia</span><span class="s">Storia</span></a><a href="#officina"><span class="l">Officina 3D</span><span class="s">3D</span></a><a href="#banco"><span class="l">Banco di prova</span><span class="s">Banco</span></a><a href="#regole"><span class="l">Le regole</span><span class="s">Regole</span></a><a href="#collaudo"><span class="l">Il collaudo</span><span class="s">Collaudo</span></a><a href="#progetti"><span class="l">Progetti che girano</span><span class="s">Progetti</span></a></div></nav>
+<nav><div class="scroll"><a href="#" class="home" aria-label="Pagina iniziale"><b>⟲ Motore magnetico</b><span class="s">⟲ Inizio</span></a><a href="#storia"><span class="l">La storia</span><span class="s">Storia</span></a><a href="#catalogo"><span class="l">Il catalogo</span><span class="s">Catalogo</span></a><a href="#officina"><span class="l">Officina 3D</span><span class="s">3D</span></a><a href="#banco"><span class="l">Banco di prova</span><span class="s">Banco</span></a><a href="#regole"><span class="l">Le regole</span><span class="s">Regole</span></a><a href="#collaudo"><span class="l">Il collaudo</span><span class="s">Collaudo</span></a><a href="#progetti"><span class="l">Progetti che girano</span><span class="s">Progetti</span></a></div></nav>
 
 <style>
 .hero{background:var(--hero);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
@@ -100,7 +100,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 .tiles a:hover{border-color:var(--n)}
 .tiles b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-size:22px;line-height:1.1;margin-bottom:6px}
 .tiles span{color:var(--mut);font-size:15.5px}
-.tiles a:nth-child(3){border-color:var(--n);border-width:2.5px}
+.tiles a:nth-child(4){border-color:var(--n);border-width:2.5px}
 @media(max-width:800px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.tiles{grid-template-columns:1fr}.tiles a{min-height:0}}
 </style>
@@ -108,6 +108,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
   <h2>Cosa vuoi fare oggi?</h2>
   <div class="tiles">
     <a href="#storia"><b>La storia</b><span>Diciotto macchine, da Bhaskara a Yildiz: cosa promettevano e cosa è successo.</span></a>
+    <a href="#catalogo"><b>Il catalogo</b><span>Trenta macchine a energia libera, divise per famiglia, con lo stato di ogni prova.</span></a>
     <a href="#officina"><b>Officina 3D</b><span>Apri le macchine e smontale pezzo per pezzo.</span></a>
     <a href="#banco"><b>Banco di prova</b><span>Metti le tue calamite su una ruota e guarda dove si ferma. Si possono salvare i progetti.</span></a>
     <a href="#regole"><b>Le regole</b><span>Il magnetismo spiegato sul banco di lavoro, con le linee di campo da toccare.</span></a>
@@ -158,6 +159,40 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <div><h3>Le ipotesi più diffuse</h3><p>Che le compagnie energetiche e i governi avrebbero tutto da perdere da un motore gratuito. Si cita il caso Tesla: J.P. Morgan smise di finanziare la torre di Wardenclyffe, che fu poi demolita nel 1917. Si ricordano inventori morti all'improvviso, come Stanley Meyer nel 1998, e brevetti che sembrano spariti nel nulla.</p></div>
     <div><h3>Cosa possiamo verificare</h3><p>I brevetti di Johnson, Minato e Bearden sono pubblici: chiunque può scaricarli e costruirli, e migliaia di persone l'hanno fatto. Nessuno ha ottenuto un motore che giri senza fonte di energia. Per Meyer il medico legale indicò un aneurisma cerebrale. E un'azienda energetica guadagnerebbe moltissimo vendendo per prima una macchina del genere.</p></div>
   </div>
+</div></section>
+
+<style>
+.cf{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.cf button{border-radius:22px;font-size:15px;min-height:40px}
+#csts button{border-color:var(--k)}#csts button i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--k);margin-right:7px}
+#csts button.on{background:var(--k);color:#fff}#csts button.on i{background:#fff}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.cc{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--k);border-radius:10px;padding:14px 16px}
+.cc .cm{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--mut)}
+.cc h3{margin:6px 0 2px}.cc .cw{font-size:14px;color:var(--mut)}
+.cc .cs{display:inline-block;margin:8px 0;font-size:13.5px;font-weight:600;color:var(--k)}
+.cc p{font-size:15px;margin:0 0 8px}.cc p b{display:block;font-size:13.5px;color:var(--mut)}
+.cc button{min-height:40px;font-size:14.5px}
+.ctop{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.cb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 2em;gap:10px;align-items:center;font-size:14.5px;margin-bottom:6px}
+.cb div{background:var(--pan);height:14px;border-radius:7px;overflow:hidden}.cb i{display:block;height:100%}
+.cb b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:960px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctop{grid-template-columns:1fr}}
+@media(max-width:600px){.cgrid{grid-template-columns:1fr}.cb{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em}}
+</style>
+<section class="band page" id="catalogo"><div class="in">
+  <div class="ctop">
+    <div><h2>Il catalogo delle macchine a energia libera</h2>
+    <p class="lede">Trenta macchine che qualcuno ha dichiarato di aver costruito: con calamite, bobine, dischi, condensatori. Ognuna ha un'etichetta che dice cosa è successo quando qualcuno ha controllato.</p></div>
+    <div><div style="font-weight:600;margin-bottom:8px">Come sono finite le prove</div><div id="cbars"></div></div>
+  </div>
+  <div style="margin-top:14px"><label for="cq" style="font-weight:600">Cerca</label>
+    <input id="cq" type="search" placeholder="Nome, inventore, paese…" style="width:100%;max-width:420px;min-height:44px;margin-top:6px;display:block;padding:0 12px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink)"></div>
+  <div class="cf" id="cfam" role="group" aria-label="Famiglia"></div>
+  <p id="cfd" style="color:var(--mut);font-size:15px;margin:0 0 4px"></p>
+  <div class="cf" id="csts" role="group" aria-label="Stato della prova"></div>
+  <div style="font-weight:600;margin-top:8px" id="ccount" aria-live="polite"></div>
+  <div class="cgrid" id="cgrid"></div>
 </div></section>
 
 <style>
@@ -385,6 +420,8 @@ footer ul{padding-left:18px;margin:6px 0 14px}
   <ul>
     <li>Wikipedia, voci "Magnet motor", "Perpetual motion", "Steorn", "Howard Johnson (inventor)", "Water fuel cell", "Keely Motor Company".</li>
     <li>Brevetti: US 4,151,431 (Johnson, 1979), US 685,957 (Tesla, 1901), US 5,594,289 (Minato, 1997), US 6,362,718 (Bearden e altri, 2002), WO 2006/045333 (Brady, domanda internazionale pubblicata).</li>
+    <li>National Bureau of Standards, "Report of tests on Joseph Newman's device", 1986.</li>
+    <li>Washington State Library, "Too Good to be True: The Hubbard Coil".</li>
     <li>Museo Galileo, mostra "Moto perpetuo": le origini indiane e arabe.</li>
     <li>The Irish Times, 2009, sul verdetto della giuria di Steorn.</li>
     <li>Donald Simanek, <a href="https://lockhaven.edu/~dsimanek/museum/unwork.htm">The Museum of Unworkable Devices</a>.</li>
@@ -394,6 +431,7 @@ footer ul{padding-left:18px;margin:6px 0 14px}
 </div></footer>
 
 <script src="data.js"></script>
+<script src="catalog.js"></script>
 <script src="page.js"></script>
 <script src="bench.js"></script>
 <script src="three.min.js"></script>

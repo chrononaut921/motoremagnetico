@@ -190,7 +190,7 @@ reset();
 window.cvar = cvar;
 
 /* ---------- pages ---------- */
-const PAGES = [['storia', 'La storia'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['collaudo', 'Il collaudo'], ['progetti', 'Progetti che girano']];
+const PAGES = [['storia', 'La storia'], ['catalogo', 'Il catalogo'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['collaudo', 'Il collaudo'], ['progetti', 'Progetti che girano']];
 PAGES.forEach(([id], i) => {
   const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
   d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna all\'inizio</a>';
