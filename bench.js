@@ -49,7 +49,7 @@ function rotorE(theta, list) {
   }
   return u;
 }
-const COIL = {x:C + 152, y:C, a:180, k:1.3};
+const COIL = {x:C + 152, y:C, a:180, k:1.3}; // la forza della bobina viene adattata agli inciampi della ruota in rebuild()
 function coilE(theta) { return rotorE(theta, [COIL]); }
 function coilTorque(theta) { const h = .004; return -(coilE(theta + h) - coilE(theta - h)) / (2 * h); }
 
@@ -65,12 +65,53 @@ function rebuild() {
   flat = umax - umin < 1e-3;
   minima = [];
   if (!flat) for (let i = 0; i < N; i++) if (U[i] < U[(i + N - 1) % N] && U[i] <= U[(i + 1) % N]) minima.push(i * 360 / N);
-  // net work: numerically integrate torque around a full turn
-  let w = 0; for (let i = 0; i < N; i++) w += T[i] * TAU / N;
-  $('vw').textContent = (Math.abs(w) < .005 ? 0 : w).toFixed(2).replace('.', ',');
-  $('vs').textContent = flat ? 'nessuna' : String(minima.length);
+  COIL.k = 1.3 * Math.max(1, tq / 3);
+  $('vs').textContent = flat ? '0' : String(minima.length);
+  $('vc').textContent = fmt(tq);
+  M = null; $('vg').textContent = '…'; $('ve').textContent = '…';
+  clearTimeout(mT); mT = setTimeout(metrics, 250);
   verdict();
 }
+/* metriche: corsa libera con spinta standard ed energia per giro con la bobina */
+const EPUSH = 25;
+// attrito viscoso semplificato: piccolo ad alta velocità, più forte quando la ruota quasi si ferma (smorza le oscillazioni)
+const visc = w => st.fr * (.8 + 12 * Math.exp(-Math.abs(w) / .8));
+let M = null, mT = 0, REF = null;
+function simulate(withCoil, secs) {
+  const f0 = st.fr * .8, h = 1 / 240;
+  let a = (minima.length ? minima[0] : 0) * D, w = withCoil ? .5 : Math.sqrt(2 * EPUSH), turns = 0, work = 0, t = 0, still = 0, a0 = a, wk2 = 0, a2 = null;
+  const ct = x => Math.abs(coilTorque(x));
+  while (t < secs) {
+    const tc = withCoil ? ct(a) : 0, drive = lookup(T, a) + tc;
+    if (w === 0 && Math.abs(drive) <= f0) { still += h; t += h; if (still > .5) break; continue; }
+    const oh = w + .5 * drive * h; a += oh * h;
+    const tc2 = withCoil ? ct(a) : 0;
+    w = oh + .5 * (lookup(T, a) + tc2) * h;
+    const wk = .5 * (tc + tc2) * oh * h; work += wk;
+    w *= Math.exp(-visc(w) * h); const dv = f0 * h; w = Math.abs(w) <= dv ? 0 : w - dv * Math.sign(w);
+    t += h;
+    if (withCoil && a2 === null && t >= secs / 2) { a2 = a; wk2 = work; }
+  }
+  if (withCoil) { const tr = (a - a2) / TAU; return tr > .5 ? {ept:(work - wk2) / tr, rpm:tr / (secs / 2) * 60} : null; }
+  return {turns:Math.abs(a - a0) / TAU};
+}
+function metrics() {
+  const fr = simulate(false, 120), co = simulate(true, 16);
+  M = {pos:flat ? 0 : minima.length, peak:tq, turns:fr.turns, ept:co ? co.ept : null, name:$('pre').selectedOptions[0]?.textContent || 'Progetto'};
+  $('vg').textContent = fmt(M.turns).replace(/,00$/, '') + ' giri';
+  $('ve').textContent = M.ept === null ? 'non parte' : fmt(M.ept);
+  cmp(); verdict();
+}
+function cmp() {
+  const t = $('cmpt');
+  if (!REF || !M) { t.innerHTML = REF ? '' : '<tr><td style="color:var(--mut)">Fissa un progetto come riferimento, poi cambia le calamite: qui vedi il confronto.</td></tr>'; return; }
+  const rows = [['Posizioni di riposo', 'pos', 0, v => String(v)], ['Picco di coppia', 'peak', -1, fmt], ['Corsa libera (giri)', 'turns', 1, fmt], ['Energia per giro con bobina', 'ept', -1, v => v === null ? 'non parte' : fmt(v)]];
+  t.innerHTML = `<tr><th></th><th>${esc(REF.name)}</th><th>Adesso</th></tr>` + rows.map(([l, k, dir, f]) => {
+    const a = REF[k], b = M[k], better = dir && a !== null && b !== null && (dir > 0 ? b > a * 1.01 : b < a * .99);
+    return `<tr><td>${l}</td><td>${f(a)}</td><td class="${better ? 'b' : ''}">${f(b)}${better ? ' ▲' : ''}</td></tr>`;
+  }).join('');
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function torqueAt(theta) {
   const f = ((theta % TAU) + TAU) % TAU / TAU * N, i = Math.floor(f) % N;
   return -(U[(i + 1) % N] - U[i]) / (TAU / N);
@@ -82,8 +123,7 @@ function lookup(arr, theta) {
 
 /* ---------- physics ---------- */
 function push() {
-  const h = Math.max(umax - umin, .15);
-  const add = h * 2.2;
+  const add = EPUSH;
   if (!E || !run) E = {pushTot:0, coil:0, fric:0, brake:0, u0:lookup(U, th)};
   const ke = .5 * om * om + add;
   om = Math.sqrt(2 * ke) * (om < 0 ? -1 : 1);
@@ -100,9 +140,9 @@ function loop(now) {
   rafId = null;
   if (!run) return;
   let dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  const c = st.fr * 6, f0 = st.fr * Math.max(.06 * tq, .05), sub = 24, h = dt / sub;
+  const f0 = st.fr * .8, sub = 24, h = dt / sub;
   let drive = 0;
-  const coilT = t => { if (!st.coilOn) return 0; const q = coilTorque(t); return q > 0 ? q : 0; };
+  const coilT = t => { if (!st.coilOn) return 0; return Math.abs(coilTorque(t)); };
   for (let k = 0; k < sub; k++) {
     const tc = coilT(th);
     drive = lookup(T, th) + tc;
@@ -115,7 +155,7 @@ function loop(now) {
     if (E) E.coil += .5 * (tc + tc2) * oh * h;
     // losses: viscous + dry friction, booked as the kinetic energy they remove
     const k0 = .5 * om * om;
-    om *= Math.exp(-c * h);
+    om *= Math.exp(-visc(om) * h);
     const dv = f0 * h;
     om = Math.abs(om) <= dv ? 0 : om - dv * Math.sign(om);
     if (E) E.fric += k0 - .5 * om * om;
@@ -247,18 +287,16 @@ function readouts() {
   verdict();
 }
 function verdict() {
-  const v = $('verd'), hgt = umax - umin;
+  const v = $('verd');
   let t;
   if (st.coilOn && run && E && E.coil > .05)
-    t = `Gira! La bobina ha già fatto un lavoro di ${fmt(E.coil)} sul rotore, ed è quel lavoro che finisce in attrito. Nel motore vero la batteria spende anche di più, per le perdite nel circuito che qui non simuliamo. Spegni la bobina e la ruota rallenta.`;
-  else if (run && st.fr === 0)
-    t = 'Attrito a zero: senza perdite la ruota continua a girare con l\'energia della spinta, ma non va più veloce di così. Appena le chiedi di fare un lavoro, rallenta.';
-  else if (run) t = 'Sta girando grazie alla tua spinta. Guarda la barra: la parte blu (movimento) si trasforma piano piano in grigio (attrito).';
-  else if (E && E.brake > .005 && Math.abs(om) < .01) t = `Fermata a mano a ${deg()}°. L'energia del movimento è finita nella frenata.`;
-  else if (E && Math.abs(om) < .01) t = `Si è fermata a ${deg()}°. L'energia della spinta è finita in attrito; la piccola differenza dipende da dove si trovano i magneti alla fine.`;
-  else if (!st.stator.length) t = 'Senza magneti sullo statore non ci sono colline: la ruota gira solo finché dura la spinta. Aggiungi un magnete con il pulsante.';
-  else if (flat) t = 'Questa disposizione è così simmetrica che l\'energia è uguale in ogni posizione: nessuna collina, nessuna spinta. La ruota gira solo finché dura la tua spinta.';
-  else t = `In un giro la ruota sale e scende colline magnetiche alte ${fmt(hgt)}, e ha ${minima.length} posizioni dove le piace fermarsi (i pallini rossi sul grafico). Salite e discese si pareggiano: il lavoro netto in un giro è zero, comunque tu disponga i magneti.`;
+    t = `La bobina spinge la ruota a ogni passaggio${M && M.ept !== null ? `: in questa disposizione le servono circa ${fmt(M.ept)} per giro` : ''}. Prova a cambiare l'angolo delle calamite e guarda se l'energia per giro scende.`;
+  else if (run) t = 'Sta girando: il triangolino sul grafico scorre sulle colline magnetiche. Dove la curva blu va sotto lo zero, le calamite frenano; dove va sopra, spingono.';
+  else if (E && E.brake > .005 && Math.abs(om) < .01) t = `Fermata a mano a ${deg()}°.`;
+  else if (E && Math.abs(om) < .01) t = `Si è fermata a ${deg()}°, in una delle posizioni di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con la tua ruota vera.`;
+  else if (!st.stator.length) t = 'Nessuna calamita fissa: la ruota gira libera, frenata solo dall\'attrito. Aggiungi una calamita e guarda come cambiano i numeri.';
+  else if (flat) t = 'Disposizione perfettamente uniforme: nessun inciampo, la ruota scorre come se le calamite fisse non ci fossero.';
+  else t = `${minima.length} posizioni di riposo e un picco di coppia di ${fmt(tq)}${M ? `; con la spinta standard fa ${fmt(M.turns)} giri` : ''}. Per una ruota più scorrevole cerca il picco più basso: prova a cambiare angolo o distanza delle calamite fisse.`;
   if (v.textContent !== t) v.textContent = t;
 }
 
@@ -300,6 +338,7 @@ $('add').onclick = () => {
   geo();
 };
 $('del').onclick = () => { if (sel < 0) return; drag = null; st.stator.splice(sel, 1); sel = st.stator.length - 1; geo(); };
+$('ref').onclick = () => { if (!M) return; REF = Object.assign({}, M); $('ref').textContent = 'Riferimento: ' + REF.name; cmp(); };
 $('flip').onclick = () => { const m = st.stator[sel]; if (!m) return; m.a = m.a + 180; geo(); guideEvent('flip'); };
 $('prev').onclick = () => { if (!st.stator.length) return; sel = (sel - 1 + st.stator.length) % st.stator.length; sync(); draw(); };
 $('next').onclick = () => { if (!st.stator.length) return; sel = (sel + 1) % st.stator.length; sync(); draw(); };
@@ -326,11 +365,11 @@ $('dels').onclick = () => {
   fillMine(); preset('vgate');
 };
 /* first experiment guide */
-const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si ferma il segno rosso.'], ['Cambia una calamita', 'Scegli una calamita fissa (◀ ▶) e premi «Inverti i poli».'], ['Riprova', 'Dai un\'altra spinta: si ferma in un punto diverso? Il lavoro netto resta zero.']];
+const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si ferma il segno rosso.'], ['Cambia una calamita', 'Scegli una calamita fissa (◀ ▶) e premi «Inverti i poli».'], ['Confronta', 'Guarda come sono cambiati corsa libera e picco di coppia, poi usa «Usa come riferimento» per confrontare le prossime idee.']];
 let gs = 0; try { gs = +localStorage.getItem('mm-guide') || 0; } catch (e) {}
 function drawGuide() {
   $('guide').innerHTML = STEPS.map((x, i) => `<div class="${i < gs ? 'ok' : i === gs ? 'now' : ''}"><b>${i + 1}. ${x[0]}</b>${x[1]}</div>`).join('') +
-    (gs >= 3 ? '<div class="end"><b>Bravo!</b>Ora prova a costruire la tua ruota: scegli «Nessuna calamita fissa», aggiungi le calamite e salva il progetto.</div>' : '');
+    (gs >= 3 ? '<div class="end"><b>Il banco è tuo.</b>Ora disegna la tua ruota: scegli «Nessuna calamita fissa», aggiungi le calamite e salva il progetto.</div>' : '');
 }
 function guideEvent(ev) {
   if ((gs === 0 && ev === 'stop') || (gs === 1 && ev === 'flip') || (gs === 2 && ev === 'stop')) { gs++; try { localStorage.setItem('mm-guide', gs); } catch (e) {} drawGuide(); }

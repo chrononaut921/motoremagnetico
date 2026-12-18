@@ -16,65 +16,96 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
   $('rmag').innerHTML = r; $('stat').innerHTML = s;
 }
 
-/* ---------- timeline ---------- */
-const KC = {mag:'var(--n)', ele:'var(--cu)', alt:'var(--s)', old:'var(--mut)'};
-const KN = {mag:'solo magneti', ele:'magneti + elettricità', alt:'altre energie', old:'antenati'};
-function drawTL(f) {
-  $('tl').innerHTML = TL.filter(e => f === 'all' || e.k === f).map(e => {
-    let lk = '';
-    if (e.m) {
-      const [kind, id] = e.m.split(':');
-      lk = `<div class="lk"><button data-go="${kind}" data-id="${id}">${kind === '3d' ? 'Apri in 3D' : 'Prova un principio simile al banco'}</button></div>`;
-    }
-    return `<li style="--k:${KC[e.k]}"><div class="yr">${esc(e.y)}</div><h3>${esc(e.n)}<span class="tag">${KN[e.k]}</span></h3><div class="who">${esc(e.w)}</div>
-    <div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}</li>`;
-  }).join('');
+/* ---------- home: esperimento del giorno ---------- */
+{
+  const d = new Date(), i = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % SEGRETI.length, g = SEGRETI[i];
+  $('dayexp').innerHTML = `<span class="lab">L'esperimento di oggi</span><b>${esc(g.t)}</b><span>${esc(g.w)}</span><p style="margin:10px 0 0"><a href="#segreti">Scopri come provarlo →</a></p>`;
+  document.querySelector('.feat[data-proj]').addEventListener('click', () => setTimeout(() => openProj('curie'), 60));
 }
-drawTL('all');
-$('flt').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  for (const x of $('flt').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }
-  drawTL(b.dataset.f);
-});
-$('tl').addEventListener('click', e => {
+
+/* ---------- archivio ---------- */
+let afam = 'all', aview = 'cards';
+function goBtn(m) {
+  if (!m) return '';
+  const [k, id] = m.split(':');
+  return `<button data-go="${k}" data-id="${id}">${k === '3d' ? 'Apri in 3D' : 'Prova al banco'}</button>`;
+}
+function drawArch() {
+  const list = ARCH.filter(e => afam === 'all' || e.f === afam).sort((a, b) => a.k - b.k);
+  if (aview === 'cards') {
+    $('arch').innerHTML = `<div class="agrid">${list.map(e => `<article class="ac" style="--k:${STATI[e.st][1]}">
+      <div class="cm"><span>${esc(e.y)}</span><span>${FAM[e.f][0]}</span></div>
+      <h3>${esc(e.n)}</h3><div class="cw">${esc(e.w)}</div>
+      <p class="int">${esc(e.int)}</p>
+      <dl><dt>Cosa la rende interessante</dt><dd>${esc(e.ing)}</dd><dt>Il problema tecnico da risolvere</dt><dd>${esc(e.prob)}</dd><dt class="p">Cosa puoi provare in officina</dt><dd>${esc(e.off)}</dd></dl>
+      <div class="ft"><span class="stt"><i></i>${STATI[e.st][0]}</span>${goBtn(e.m)}</div></article>`).join('')}</div>`;
+  } else {
+    $('arch').innerHTML = `<ol class="tline">${list.map(e => `<li><div class="yr">${esc(e.y)}</div><b>${esc(e.n)}</b><p>${esc(e.int)}</p>${goBtn(e.m)}</li>`).join('')}</ol>`;
+  }
+}
+$('cfam').innerHTML = `<button class="on" data-f="all" aria-pressed="true">Tutte</button>` + Object.entries(FAM).map(([k, v]) => `<button data-f="${k}" aria-pressed="false">${v[0]}</button>`).join('');
+$('cfam').onclick = e => { const b = e.target.closest('button'); if (!b) return; afam = b.dataset.f; for (const x of $('cfam').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } $('cfd').textContent = afam === 'all' ? '' : FAM[afam][1]; drawArch(); };
+for (const [id, v] of [['vcards', 'cards'], ['vline', 'line']]) $(id).onclick = () => { aview = v; $('vcards').classList.toggle('on', v === 'cards'); $('vline').classList.toggle('on', v === 'line'); $('vcards').setAttribute('aria-pressed', v === 'cards'); $('vline').setAttribute('aria-pressed', v === 'line'); drawArch(); };
+$('arch').onclick = e => {
   const b = e.target.closest('button[data-go]'); if (!b) return;
   if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); location.hash = 'officina'; }
   else { window.BENCH?.preset(b.dataset.id); location.hash = 'banco'; }
-});
-addEventListener('claude:export', e => e.detail.setRows('#tl', TL.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Promessa:x.c, Idea:x.i, Esito:x.o}))));
-
-/* ---------- rules ---------- */
-$('rules').innerHTML = RULES.map(r => `<article><svg viewBox="0 0 360 115" aria-hidden="true" style="color:var(--ink)">${r.s}</svg><h3>${esc(r.t)}</h3><p>${esc(r.p)}</p></article>`).join('');
-
-/* ---------- diario ---------- */
-let diary = [];
-try { diary = JSON.parse(localStorage.getItem('mm-diary') || '[]'); } catch (e) {}
-const saveD = () => { try { localStorage.setItem('mm-diary', JSON.stringify(diary)); } catch (e) {} };
-const fsec = v => { v = +v; return v >= 60 ? Math.floor(v / 60) + ' min ' + Math.round(v % 60) + ' s' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' s'; };
-const BADGES = [
-  ['Prima prova', 'Annota la prima prova', d => d.length >= 1],
-  ['Inventore metodico', 'Tre prove con una modifica annotata', d => d.filter(x => x.chg).length >= 3],
-  ['Un minuto pieno', 'La ruota gira almeno 60 secondi', d => d.some(x => x.sec >= 60)],
-  ['Nuovo record', 'Batti il tuo record precedente', d => d.some((x, i) => i > 0 && x.sec > Math.max(...d.slice(0, i).map(y => y.sec)))],
-  ['Cinque prove', 'Annota cinque prove', d => d.length >= 5],
-  ['Dieci prove', 'Annota dieci prove: sei un vero sperimentatore', d => d.length >= 10]
-];
-function drawD() {
-  const max = Math.max(0, ...diary.map(x => x.sec));
-  $('drec').textContent = diary.length ? fsec(max) : '—';
-  $('dn').textContent = diary.length;
-  const bi = diary.findIndex(x => x.sec === max);
-  $('dlist').innerHTML = diary.length ? diary.map((x, i) => ({x, i})).reverse().map(({x, i}) =>
-    `<li class="${i === bi ? 'best' : ''}"><div><b>Prova ${i + 1} · ${esc(fsec(x.sec))}</b>${i === bi ? ' <span style="color:var(--n);font-weight:600">record</span>' : ''}<br><small>${esc(x.d)}${x.ang !== '' && x.ang != null ? ' · fermo a ' + esc(x.ang) + '°' : ''}</small>${x.chg ? '<br>' + esc(x.chg) : ''}${x.note ? '<br><small>' + esc(x.note) + '</small>' : ''}</div>
-    <button data-del="${i}">Togli</button><div class="bar"><i style="width:${max ? x.sec / max * 100 : 0}%"></i></div></li>`).join('')
-    : '<li><div>Ancora nessuna prova. Dai una spinta alla ruota, premi Via! e poi Stop quando si ferma.</div></li>';
-  $('badges').innerHTML = BADGES.map(b => `<div class="${b[2](diary) ? 'on' : ''}"><b>★</b><strong>${b[0]}</strong><br>${b[1]}</div>`).join('');
-}
-$('dlist').onclick = e => {
-  const b = e.target.closest('button[data-del]'); if (!b) return;
-  if (b.dataset.sure) { diary.splice(+b.dataset.del, 1); saveD(); drawD(); }
-  else { b.dataset.sure = 1; b.textContent = 'Sicuro?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Togli'; } }, 3000); }
 };
+$('trk').innerHTML = TRUCCHI.map(t => `<li><b>${esc(t.n)} · ${esc(t.y)}</b><span>${esc(t.t)}</span><em>${esc(t.l)}</em></li>`).join('');
+drawArch();
+addEventListener('claude:export', e => e.detail.setRows('#arch', ARCH.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Intuizione:x.int, Interessante:x.ing, Problema:x.prob, 'In officina':x.off}))));
+
+/* ---------- segreti ---------- */
+$('rules').innerHTML = SEGRETI.map(g => `<article><h3>${esc(g.t)}</h3><p class="w">${esc(g.w)}</p><p>${esc(g.s)}</p><p class="pr"><b>Prova al banco:</b> ${esc(g.p)}</p></article>`).join('');
+
+/* ---------- progetti ---------- */
+const DIFF = ['Tutti', 'Facile', 'Media', 'Impegnativa'];
+let pdiff = 'Tutti';
+function drawProj() {
+  $('pfil').innerHTML = DIFF.map(d => `<button data-d="${d}" class="${d === pdiff ? 'on' : ''}" aria-pressed="${d === pdiff}">${d}</button>`).join('');
+  $('plist2').innerHTML = PROGETTI.filter(p => pdiff === 'Tutti' || p.d === pdiff).map(p => `<details class="pc" id="pj-${p.id}"><summary><b>${esc(p.t)}</b><span class="tg"><b>${esc(p.d)}</b>${esc(p.tm)}</span><span class="sb">${esc(p.sub)}</span></summary>
+    <div class="pb"><p class="why">${esc(p.why)}</p>
+    <div><h4>Materiali</h4><ul>${p.mat.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h4 style="margin-top:12px">Misure</h4><p style="margin:0;font-size:15.5px">${esc(p.mis)}</p></div>
+    <div><h4>Come si costruisce</h4><ol>${p.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+    <div style="grid-column:1/-1"><h4>Da qui puoi modificarlo</h4><ul>${p.var.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <p class="att"><b>Attenzione:</b> ${esc(p.att)}</p></div></details>`).join('');
+}
+$('pfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; pdiff = b.dataset.d; drawProj(); };
+function openProj(id) { pdiff = 'Tutti'; drawProj(); const d = $('pj-' + id); if (d) { d.open = true; d.scrollIntoView({block:'start'}); } }
+drawProj();
+
+/* ---------- motore Boscheri: versioni, domande, diario ---------- */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let vers = load('mm-vers', '[]'), qs = load('mm-qs', '[]'), diary = load('mm-diary', '[]');
+const today = () => new Date().toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'});
+function drawVQ() {
+  $('vers').innerHTML = vers.length ? vers.map((v, i) => `<li><b>${esc(v.t)}</b> <small style="color:var(--mut)">${esc(v.d)}</small><button data-dv="${i}">Togli</button></li>`).join('') : '<li style="color:var(--mut)">Aggiungi la prima versione della tua ruota.</li>';
+  $('qs').innerHTML = qs.length ? qs.map((q, i) => `<li>${esc(q.t)}<button data-dq="${i}">Togli</button></li>`).join('') : '<li style="color:var(--mut)">Cosa vuoi scoprire con le prossime prove?</li>';
+}
+$('vform').onsubmit = e => { e.preventDefault(); const t = $('vname').value.trim(); if (!t) return; vers.push({t, d:today()}); store('mm-vers', vers); $('vname').value = ''; drawVQ(); };
+$('qform').onsubmit = e => { e.preventDefault(); const t = $('qtext').value.trim(); if (!t) return; qs.push({t}); store('mm-qs', qs); $('qtext').value = ''; drawVQ(); };
+function twoTap(b, fn) {
+  if (b.dataset.sure) fn();
+  else { b.dataset.sure = 1; b.textContent = 'Sicuro?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Togli'; } }, 3000); }
+}
+$('vers').onclick = e => { const b = e.target.closest('button[data-dv]'); if (b) twoTap(b, () => { vers.splice(+b.dataset.dv, 1); store('mm-vers', vers); drawVQ(); }); };
+$('qs').onclick = e => { const b = e.target.closest('button[data-dq]'); if (b) twoTap(b, () => { qs.splice(+b.dataset.dq, 1); store('mm-qs', qs); drawVQ(); }); };
+
+const TCOL = {'Prova':'var(--s)', 'Osservazione':'var(--cu)', 'Ipotesi':'var(--mut)', 'Risultato inatteso':'var(--n)'};
+let dtype = 'Prova';
+const fsec = v => { v = +v; return v >= 60 ? Math.floor(v / 60) + ' min ' + Math.round(v % 60) + ' s' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' s'; };
+function drawD() {
+  const secs = diary.filter(x => x.sec !== '' && x.sec != null && !isNaN(x.sec)).map(x => +x.sec);
+  $('drec').textContent = secs.length ? fsec(Math.max(...secs)) : '—';
+  $('dn').textContent = diary.length;
+  $('dlist').innerHTML = diary.length ? diary.map((x, i) => ({x, i})).reverse().map(({x, i}) => {
+    const t = x.type || 'Prova';
+    return `<li style="--k:${TCOL[t] || 'var(--line)'}"><div><span class="tt">${esc(t)}</span> <small>${esc(x.d)}</small><br>${esc(x.txt || x.chg || '')}${x.note ? '<br><small>' + esc(x.note) + '</small>' : ''}${x.sec !== '' && x.sec != null ? '<br><small>Rotazione: ' + esc(fsec(x.sec)) + (x.ang !== '' && x.ang != null ? ' · fermo a ' + esc(x.ang) + '°' : '') + '</small>' : ''}</div><button data-del="${i}">Togli</button></li>`;
+  }).join('') : '<li><div>Il diario è vuoto. Prima annotazione: un\'ipotesi su cosa vuoi migliorare nella ruota.</div></li>';
+}
+$('dtype').onclick = e => { const b = e.target.closest('button'); if (!b) return; dtype = b.dataset.t; for (const x of $('dtype').children) x.classList.toggle('on', x === b); };
+$('dlist').onclick = e => { const b = e.target.closest('button[data-del]'); if (b) twoTap(b, () => { diary.splice(+b.dataset.del, 1); store('mm-diary', diary); drawD(); }); };
 let swT = null, swRaf = 0;
 const swShow = t => $('swo').textContent = (Math.round(t * 10) / 10).toFixed(1).replace('.', ',') + ' s';
 $('swb').onclick = () => {
@@ -84,24 +115,19 @@ $('swb').onclick = () => {
     tick();
   } else {
     const t = (performance.now() - swT) / 1000; swT = null; cancelAnimationFrame(swRaf);
-    swShow(t); $('dsec').value = (Math.round(t * 10) / 10); $('swb').textContent = 'Via!';
+    swShow(t); $('dsec').value = Math.round(t * 10) / 10; $('swb').textContent = 'Via!';
   }
 };
 $('dform').onsubmit = e => {
   e.preventDefault();
-  const sec = parseFloat(String($('dsec').value).replace(',', '.'));
-  if (!(sec >= 0)) { $('dsec').focus(); $('dsec').placeholder = 'Scrivi i secondi o usa il cronometro'; return; }
-  const before = Math.max(0, ...diary.map(x => x.sec));
-  diary.push({d: new Date().toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'}), sec, chg: $('dchg').value.trim(), ang: $('dang').value, note: $('dnote').value.trim()});
-  saveD(); drawD();
-  for (const id of ['dsec', 'dchg', 'dang', 'dnote']) $(id).value = ''; swShow(0);
-  if (diary.length > 1 && sec > before && !matchMedia('(prefers-reduced-motion: reduce)').matches) { $('drec').animate?.([{transform:'scale(1.25)'}, {transform:'scale(1)'}], {duration: 600}); }
+  const txt = $('dtxt').value.trim(), sv = String($('dsec').value).replace(',', '.'), sec = sv === '' ? '' : parseFloat(sv);
+  if (!txt && sec === '') { $('dtxt').focus(); return; }
+  diary.push({type:dtype, d:today(), txt, sec: isNaN(sec) ? '' : sec, ang:$('dang').value});
+  store('mm-diary', diary); drawD();
+  for (const id of ['dtxt', 'dsec', 'dang']) $(id).value = ''; swShow(0);
 };
-addEventListener('claude:export', e => e.detail.setRows('#dlist', diary.map((x, i) => ({Prova: i + 1, Data: x.d, Secondi: x.sec, Modifica: x.chg, Angolo: x.ang, Note: x.note}))));
-drawD();
-
-/* ---------- projects ---------- */
-$('pj').innerHTML = PROJ.map(p => `<article><h3>${esc(p.t)}</h3><p>${esc(p.p)}</p><p class="mat"><b>Serve:</b> ${esc(p.m)}</p></article>`).join('');
+addEventListener('claude:export', e => e.detail.setRows('#dlist', diary.map((x, i) => ({N: i + 1, Tipo: x.type || 'Prova', Data: x.d, Testo: x.txt || x.chg || '', Secondi: x.sec, Angolo: x.ang}))));
+drawVQ(); drawD();
 
 /* ---------- field explorer ---------- */
 const fc = $('fcv'), fx = fc.getContext('2d');
@@ -231,11 +257,12 @@ new MutationObserver(draw).observe(document.documentElement, {attributes:true, a
 reset();
 window.cvar = cvar;
 
+
 /* ---------- pages ---------- */
-const PAGES = [['storia', 'La storia'], ['catalogo', 'Il catalogo'], ['officina', 'Officina 3D'], ['banco', 'Banco di prova'], ['regole', 'Le regole'], ['diario', 'Il diario della ruota'], ['progetti', 'Progetti che girano']];
+const PAGES = [['boscheri', 'Il motore Boscheri'], ['banco', 'Banco di prova'], ['archivio', 'L\'archivio'], ['segreti', 'I segreti del magnetismo'], ['officina', 'Officina']];
 PAGES.forEach(([id], i) => {
   const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
-  d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna all\'inizio</a>';
+  d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna al laboratorio</a>';
   $(id).querySelector('.in').appendChild(d);
 });
 function route() {

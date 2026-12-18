@@ -5,22 +5,22 @@ const stage = $('stage'), info = $('minfo');
 const INFO = {
   wilkins: {t:'La rampa di Wilkins', d:'1648',
     h:'Una calamita in cima tira su una pallina di ferro lungo la rampa. Poco prima della cima c\'è un buco: la pallina dovrebbe caderci, scendere dalla rampa di sotto e ricominciare il giro.',
-    k:'Se la calamita è forte abbastanza da tirare su la pallina, è forte abbastanza da non lasciarla cadere nel buco. Se è più debole, la pallina non sale. Non esiste una via di mezzo. Premi "Dai una spinta" e guarda.', b:'single'},
-  perendev: {t:'Il motore Perendev', d:'2002–2010',
-    h:'Tre dischi di legno con magneti inclinati girano dentro un anello di magneti inclinati. L\'inclinazione dovrebbe far sì che ogni magnete del rotore venga sempre spinto in avanti dal successivo dello statore.',
-    k:'Con magneti tutti uguali e tutti inclinati allo stesso modo, il rotore "vede" lo statore sempre uguale a sé stesso a ogni passo: spinta e frenata si pareggiano a ogni magnete. Le copie amatoriali girano solo finché dura la spinta, poi trovano il punto appiccicoso.', b:'perendev'},
+    k:'Il punto delicato è l\'equilibrio tra la forza della calamita e la pendenza. Smonta la rampa e guarda dove Wilkins mise il buco: è lì che si decide tutto.', b:'single'},
+  perendev: {t:'Il motore Perendev', d:'2002',
+    h:'Tre dischi di legno con calamite inclinate girano dentro un anello di calamite inclinate. L\'inclinazione cerca di dare a ogni calamita del rotore una spinta in avanti da quella dello statore.',
+    k:'Guarda come i tre dischi sono sfasati tra loro: è un modo di distribuire gli inciampi lungo il giro. Al banco puoi provare l\'effetto dell\'inclinazione sulla scorrevolezza.', b:'perendev'},
   johnson: {t:'Il motore di Howard Johnson', d:'1979',
-    h:'Un\'armatura con un magnete curvo, a forma di banana, scorre sopra un binario di magneti. Johnson sosteneva che la forma e la spaziatura generassero una spinta sempre nella stessa direzione.',
-    k:'In un binario lungo l\'armatura avanza un po\', poi trova una posizione di equilibrio e si ferma. Per un binario chiuso ad anello vale la regola delle colline: si torna al punto di partenza, guadagno zero.', b:'vgate'},
-  minato: {t:'La ruota di Minato', d:'1988–2005',
-    h:'Magneti inclinati sul bordo del rotore. Una sola bobina, comandata da un sensore, dà un colpetto solo nel punto in cui il rotore si fermerebbe, e solo per un attimo.',
-    k:'È un motore elettrico furbo, non un motore a soli magneti. Accendi la batteria: gira. Spegnila: si ferma. Il guadagno promesso stava nella bassa corrente necessaria; non risultano misure indipendenti che lo confermino.', b:'minato', batt:true},
+    h:'Un\'armatura con una calamita curva, a forma di banana, scorre sopra un binario di calamite. Johnson cercava una forma che desse una spinta sempre nella stessa direzione.',
+    k:'Osserva come la banana copre più calamite del binario insieme: le forze si sommano lungo la curva. Su un binario dritto l\'armatura trova punti di equilibrio: trovarli è il primo passo di ogni prova.', b:'vgate'},
+  minato: {t:'La ruota di Minato', d:'1988',
+    h:'Calamite inclinate sul bordo del rotore. Una sola bobina, comandata da un sensore, dà un colpetto solo nel punto in cui il rotore si fermerebbe, e solo per un attimo.',
+    k:'Accendi la batteria e guarda la bobina illuminarsi solo per un istante a ogni calamita. La sfida di Minato è tutta lì: meno energia possibile, nel momento giusto.', b:'minato', batt:true},
   bedini: {t:'Il motore di Bedini', d:'anni \'80',
-    h:'Una ruota di bicicletta con magneti tutti col nord verso fuori. Quando un magnete passa sopra la bobina, un transistor la accende per spingerlo via; quando si spegne, il picco di tensione va a caricare una seconda batteria.',
-    k:'È uno dei progetti più belli da costruire, e gira davvero. Per giudicarlo bisogna misurare l\'energia di entrambe le batterie con cura: non risultano misure indipendenti che mostrino un guadagno netto.', b:'minato', batt:true},
+    h:'Una ruota di bicicletta con calamite tutte col nord verso fuori. Quando una calamita passa sopra la bobina, un transistor la accende per spingerla via; allo spegnimento il picco di tensione va a una seconda batteria.',
+    k:'Gira davvero ed è uno dei progetti più belli da costruire: trovi la versione da officina nei progetti qui sotto. Per studiarlo bene servono misure accurate su entrambe le batterie.', b:'minato', batt:true},
   searl: {t:'Il generatore di Searl', d:'dal 1946',
-    h:'Rulli magnetici disposti attorno a tre anelli fissi. I rulli dovrebbero rotolare da soli attorno agli anelli, sempre più veloci, e produrre elettricità con bobine esterne.',
-    k:'I rulli attorno a un anello uniforme sono come una biglia in una pista piatta: non c\'è nessuna discesa che li spinga. Non risultano pubblicate misure indipendenti e riproducibili che dimostrino un guadagno netto di energia.', b:'spiral'}
+    h:'Rulli magnetici disposti attorno a tre anelli fissi, come pianeti attorno al sole. I rulli dovrebbero rotolare attorno agli anelli e produrre elettricità con bobine esterne.',
+    k:'Smontalo e guarda la geometria a strati: è la parte più affascinante. Un rullo attorno a un anello uniforme ha bisogno di una variazione lungo il percorso per essere spinto: dove la metteresti tu?', b:'spiral'}
 };
 const ORDER = ['perendev', 'johnson', 'minato', 'bedini', 'searl', 'wilkins'];
 $('mtabs').innerHTML = ORDER.map(k => `<button data-k="${k}">${INFO[k].t.replace(/^(La |Il )/, '')}</button>`).join('');
@@ -38,7 +38,7 @@ else { try { start(); } catch (e) { fallback(); } }
 function showInfo(k) {
   const m = INFO[k];
   for (const b of $('mtabs').children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); }
-  info.innerHTML = `<h3>${m.t}</h3><div style="color:var(--mut);font-size:15px">${m.d}</div><h4 class="s">Come doveva funzionare</h4><p>${m.h}</p><h4>Cosa osservare durante la prova</h4><p>${m.k}</p><button id="tob">Prova un principio simile al banco</button>`;
+  info.innerHTML = `<h3>${m.t}</h3><div style="color:var(--mut);font-size:15px">${m.d}</div><h4 class="s">L'idea</h4><p>${m.h}</p><h4>Cosa osservare</h4><p>${m.k}</p><button id="tob">Prova un principio simile al banco</button>`;
   $('tob').onclick = () => { window.BENCH?.preset(m.b); location.hash = 'banco'; };
   $('battrow').style.display = m.batt ? '' : 'none';
 }
