@@ -4,7 +4,7 @@
    mappa del campo e sagoma stampabile in scala 1:1. */
 const $ = id => document.getElementById(id);
 const cv = $('bcv'), cx = cv.getContext('2d'), gc = $('gcv'), gx = gc.getContext('2d');
-const W = 400, C = 200, WR = 130, N = 720, TAU = Math.PI * 2, D = Math.PI / 180, MU = 1e-7; // MU = mu0/4pi
+const W = 400, C = 200, WR = 130, TAU = Math.PI * 2, D = Math.PI / 180, MU = 1e-7; // MU = mu0/4pi
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cvar = n => window.cvar ? window.cvar(n) : '#888';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +13,7 @@ const num1 = v => Math.abs(v) >= 100 ? num(v, 0) : Math.abs(v) >= 10 ? num(v, 1)
 
 const REAL0 = {grade:1.30, dia:30, mass:0.6, rd:15, rh:5, rr:85, sd:20, sh:10, fc:1, cald:10, calg:'', fn:20, fs:40, push0:60};
 let st = {n:8, tilt:35, stator:[], coilOn:false, preset:'vgate', real:{...REAL0}};
-let sel = 0, U = new Float64Array(N), T = new Float64Array(N), Uj = [], Tc = new Float64Array(N);
+let N = 2880, sel = 0, U = new Float64Array(N), T = new Float64Array(N), Uj = [], Tc = new Float64Array(N);
 let umin = 0, umax = 0, tq = 0, tqi = 0, minima = [], flat = false, kc = 1, hillJ = 0, wn = 0;
 let th = 0, om = 0, run = false, lastT = 0, E = null, stillFor = 0, rafId = null, rbPending = false;
 let stops = [], flash = 0, edit = false, showField = false, M = null, mT = 0, REF = null, drag = null;
@@ -62,16 +62,21 @@ const COIL = {x:C + 168, y:C, a:180};
 
 /* ---------- tabelle: energia, coppia, contributi ---------- */
 function rebuild() {
+  // Equally spaced identical rotor magnets repeat after one rotor pitch.
+  const pitch = Math.ceil(2880 / st.n);
+  N = pitch * st.n;
+  U = new Float64Array(N); Tc = new Float64Array(N);
   const sp = st.stator.map(m => statorPoles(m)), S = sp.length;
   Uj = sp.map(() => new Float64Array(N));
   const cp = statorPoles(COIL);
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < pitch; i++) {
     const rp = rotorPoles(i / N * TAU);
     let tot = 0;
     for (let j = 0; j < S; j++) { let u = 0; for (const p of rp) u += pairE(p, sp[j]); Uj[j][i] = u; tot += u; }
     U[i] = tot;
     let uc = 0; for (const p of rp) uc += pairE(p, cp); Tc[i] = uc;
   }
+  for (const a of [U,Tc,...Uj]) for (let k=1;k<st.n;k++) a.set(a.subarray(0,pitch),k*pitch);
   const dth = TAU / N, der = a => { const t = new Float64Array(N); for (let i = 0; i < N; i++) t[i] = -(a[(i + 1) % N] - a[(i - 1 + N) % N]) / (2 * dth); return t; };
   T = der(U); const tcu = der(Tc); Tc = tcu;
   umin = Infinity; umax = -Infinity; tq = 0; tqi = 0;
@@ -87,6 +92,7 @@ function rebuild() {
   $('vs').textContent = flat ? '0' : String(minima.length);
   $('vc').textContent = num1(tq * 100) + ' N·cm';
   $('vh').textContent = flat ? '0 mJ' : num1((umax - umin) * 1000) + ' mJ';
+  th = launchAngle(); flight = null;
   M = null; $('vg').textContent = '…'; $('ve').textContent = '…';
   clearTimeout(mT); mT = setTimeout(metrics, 200);
   breakdown(); verdict();
@@ -119,46 +125,78 @@ function step(state, h, withCoil, anim) {
   return {d:drv(state.a), coil:.5 * (c1 + c2) * oh * h, fr:k0 - .5 * I * state.w * state.w};
 }
 const w0 = () => R().push0 * TAU / 60;
-function simulate(withCoil, secs) {
-  const s = {a:(minima.length ? minima[0] : 0) * D, w:w0()}, h = 1 / 400, a0 = s.a, tf = fricTorque();
-  let t = 0, still = 0, work = 0, a2 = null, wk2 = 0, tStop = secs;
-  const hist = [];
-  while (t < secs) {
-    const r = step(s, h, withCoil); work += r.coil; t += h;
-    if (!withCoil && (hist.length === 0 || t - hist[hist.length - 1][0] > .02)) hist.push([t, s.a]);
-    if (s.w === 0 && Math.abs(r.d) <= tf) { still += h; if (still > .3 && !withCoil) { tStop = t - still; break; } } else still = 0;
-    if (withCoil && a2 === null && t >= secs / 2) { a2 = s.a; wk2 = work; }
+// Friction removes a fixed amount of energy per radian. Use the sampled
+// potential directly so a coarse time step cannot supply artificial work.
+// Within each angular interval U is linear and acceleration is constant.
+function launchAngle() { return (minima[0] || 0) * D; }
+function coast(limit, record=false) {
+  const I = inertia(), delta=TAU/N, drag=fricTorque()*delta;
+  const start=Math.round(launchAngle()/delta)%N, base=U[start], e0=.5*I*w0()**2;
+  let required=0;
+  for(let i=1;i<=N;i++) required=Math.max(required,U[(start+i)%N]-base+drag*i);
+  const vmin=Math.sqrt(2*required/I)*60/TAU;
+  let time=0, angle=0, w=w0(), energy=e0, clipped=false;
+  const trace=record ? [0,0,w] : null;
+  for(let i=1;i<=2000000;i++) {
+    const next=e0+base-U[(start+i)%N]-drag*i;
+    const v=Math.sqrt(2*Math.max(next,0)/I);
+    const stepAngle=next<=0 ? delta*energy/(energy-next) : delta;
+    const duration=2*stepAngle/(w+v);
+    if(time+duration>limit+1e-8){
+      const dt=limit-time;
+      const end=w+(v-w)*dt/duration;
+      angle+=.5*(w+end)*dt; time=limit; clipped=true;
+      if(trace)trace.push(time,angle,end);
+      break;
+    }
+    time+=duration; angle+=stepAngle;
+    if(trace)trace.push(time,angle,v);
+    if(next<=0) break;
+    energy=next; w=v;
+    if(i===2000000) clipped=true;
   }
-  if (withCoil) { const tr = (s.a - a2) / TAU; return tr > .5 ? {ept:(work - wk2) / tr, rpm:tr / (secs / 2) * 60} : null; }
-  // corsa = punto più lontano raggiunto in avanti; tempo = quando l'ha raggiunto
-  let best = 0, tb = 0; for (const [tt, aa] of hist) if (aa - a0 > best) { best = aa - a0; tb = tt; }
-  return {turns:best / TAU, secs:tb};
+  return {turns:angle/TAU,secs:time,vmin,clipped,trace};
 }
 function metrics() {
-  const fr = simulate(false, 120), vmin = Math.sqrt(2 * (hillJ + fricTorque() * TAU) / inertia()) * 60 / TAU;
-  M = {pos:flat ? 0 : minima.length, peak:tq * 100, hill:(umax - umin) * 1000, turns:fr.turns, secs:fr.secs, vmin, name:$('pre').selectedOptions[0]?.textContent || 'Progetto'};
-  $('vg').textContent = num(M.turns, M.turns < 10 ? 2 : 1) + ' giri · ' + num(M.secs, 1) + ' s';
+  const fr = coast(120), vmin=fr.vmin;
+  M = {clipped:fr.clipped,pos:flat ? 0 : minima.length, peak:tq * 100, hill:(umax - umin) * 1000, turns:fr.turns, secs:fr.secs, vmin, name:$('pre').selectedOptions[0]?.textContent || 'Progetto'};
+  $('vg').textContent = (fr.clipped?'≥ ':'') + num(M.turns, M.turns < 10 ? 2 : 1) + ' giri · ' + num(M.secs, 1) + ' s';
   $('ve').textContent = num(M.vmin, 0) + ' giri/min';
   cmp(); verdict();
 }
 
 /* ---------- animazione ---------- */
-function resetExperiment() { run = false; om = 0; E = null; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+let flight=null;
+function resetExperiment() { flight=null; run = false; om = 0; E = null; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 const schedule = () => { if (rafId === null) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
 function push() {
+  flight=null;
+  if (!run && !st.coilOn) {
+    th=launchAngle();
+    flight={...coast(120,true),time:0,j:3};
+  }
   if (!run) E = {push:0, coil:0, fric:0, brake:0, u0:lookup(U, th)};
   const I = inertia(), k = .5 * I * om * om, add = .5 * I * w0() * w0();
   om = Math.sqrt(2 * (k + add) / I) * (om < 0 ? -1 : 1); E.push += add; stillFor = 0;
   run = true; schedule();
 }
-function stopNow() { if (E) E.brake += .5 * inertia() * om * om; run = false; om = 0; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+function stopNow() { flight=null; if (E) E.brake += .5 * inertia() * om * om; run = false; om = 0; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 let lastField = 0;
 function loop(now) {
   rafId = null; if (!run) return;
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   const sub = 40, h = dt / sub, s = {a:th, w:om}, tf = fricTorque();
   let r = {d:0};
-  for (let k = 0; k < sub; k++) { r = step(s, h, st.coilOn, true); if (E) { E.coil += r.coil; E.fric += r.fr; } }
+  if (flight && !st.coilOn) {
+    const f=flight, a=f.trace;
+    f.time=Math.min(f.time+dt,f.secs);
+    while(f.j+3<a.length && f.time>a[f.j]) f.j+=3;
+    const j=f.j, t=f.time-a[j-3], d=a[j]-a[j-3];
+    s.w=d>0?a[j-1]+(a[j+2]-a[j-1])*t/d:a[j+2];
+    s.a=launchAngle()+a[j-2]+.5*t*(a[j-1]+s.w);
+    if(f.time>=f.secs){s.a=launchAngle()+a[j+1]; s.w=a[j+2]; flight=null;}
+    r={d:lookup(T,s.a)};
+  } else for (let k = 0; k < sub; k++) { r = step(s, h, st.coilOn, true); if (E) { E.coil += r.coil; E.fric += r.fr; } }
   th = s.a; om = s.w;
   stillFor = om === 0 ? stillFor + dt : 0;
   if (stillFor > .4 && Math.abs(r.d) <= tf) {
@@ -254,31 +292,32 @@ function graph() {
   const [w, h, dpr] = size(gc);
   gx.setTransform(dpr, 0, 0, dpr, 0, 0); gx.clearRect(0, 0, w, h);
   const ink = cvar('--ink'), mut = cvar('--mut'), cn = cvar('--n'), cs = cvar('--s'), cu = cvar('--cu');
-  const L = 54, Rr = w - 8, Tp = 12, B = h - 22, mid = (Tp + B) / 2;
+  const focus = $('zoomG').checked, fraction = focus ? 1/st.n : 1;
+  const L = 54, Rr = w - 20, Tp = 12, B = h - 22, mid = (Tp + B) / 2;
   gx.strokeStyle = mut; gx.globalAlpha = .4; gx.lineWidth = 1;
   gx.beginPath(); gx.moveTo(L, mid); gx.lineTo(Rr, mid); gx.stroke(); gx.globalAlpha = 1;
   gx.fillStyle = mut; gx.font = '12px IBM Plex Sans, sans-serif'; gx.textAlign = 'center';
-  for (const d of [0, 90, 180, 270, 360]) gx.fillText(d + '°', L + (Rr - L) * d / 360, h - 6);
+  for (const d of [0, 90, 180, 270, 360]) gx.fillText(num(d*fraction,focus?1:0) + '°', L + (Rr - L) * d / 360, h - 6);
   if (!st.stator.length) { gx.textAlign = 'center'; gx.fillText('Nessuna calamita fissa: la ruota è in piano', (L + Rr) / 2, Tp + 30); return; }
-  const span = Math.max(umax - umin, 1e-9), tmax = tq || 1;
+  const span = Math.max(umax - umin, 1e-9);
+  let tmax=tq||1;
+  const showOne=$('oneG').checked && Uj[sel];
+  const single=showOne ? Uj[sel].map((v,i,a)=>-(a[(i+1)%N]-a[(i+N-1)%N])*N/(2*TAU)):null;
+  if(single) for(const v of single)tmax=Math.max(tmax,Math.abs(v));
   gx.textAlign = 'right'; gx.fillStyle = cs;
   gx.fillText('+' + num1(tmax * 100), L - 4, Tp + 8); gx.fillText('N·cm', L - 4, mid + 4); gx.fillText('−' + num1(tmax * 100), L - 4, B);
   const line = (arr, f, color, dash, lw = 2.2) => {
     gx.strokeStyle = color; gx.lineWidth = lw; gx.setLineDash(dash || []); gx.beginPath();
-    for (let i = 0; i <= N; i += 2) { const x = L + (Rr - L) * i / N, y = f(arr[i % N]); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }
+    for (let i = 0; i <= Math.round(N*fraction); i++) { const x = L + (Rr - L) * i / (N*fraction), y = f(arr[i % N]); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }
     gx.stroke(); gx.setLineDash([]);
   };
   const ty = v => mid - v / tmax * (B - Tp) / 2 * .95;
   line(T, ty, cs, [5, 4]);
-  if (Uj[sel]) {
-    const a = Uj[sel], t = new Float64Array(N), dth = TAU / N;
-    for (let i = 0; i < N; i++) t[i] = -(a[(i + 1) % N] - a[(i - 1 + N) % N]) / (2 * dth);
-    line(t, ty, cu, [2, 3], 1.8);
-  }
+  if (single) line(single,ty,cu,[3,3],1.8);
   line(U, v => B - (v - umin) / span * (B - Tp), cn);
   gx.fillStyle = cn;
-  for (const m of minima) { const mx = L + (Rr - L) * m / 360, my = B - (lookup(U, m * D) - umin) / span * (B - Tp); gx.beginPath(); gx.arc(mx, my, 4, 0, TAU); gx.fill(); }
-  const px = L + (Rr - L) * ((((th % TAU) + TAU) % TAU) / TAU);
+  for (const m of minima) { if(m>360*fraction)break; const mx = L + (Rr - L) * m / (360*fraction), my = B - (lookup(U, m * D) - umin) / span * (B - Tp); gx.beginPath(); gx.arc(mx, my, 4, 0, TAU); gx.fill(); }
+  const px = L + (Rr - L) * ((((th % TAU) + TAU) % (TAU*fraction)) / (TAU*fraction));
   gx.fillStyle = ink; gx.beginPath(); gx.moveTo(px, Tp - 2); gx.lineTo(px - 6, Tp - 11); gx.lineTo(px + 6, Tp - 11); gx.fill();
   gx.strokeStyle = ink; gx.globalAlpha = .4; gx.beginPath(); gx.moveTo(px, Tp); gx.lineTo(px, B); gx.stroke(); gx.globalAlpha = 1;
 }
@@ -297,9 +336,11 @@ function verdict() {
   if (st.coilOn && run) t = 'La bobina, ideale, dà alla ruota una spinta a ogni passaggio. Più la ruota è scorrevole, più piccola può essere la bobina che la tiene in moto.';
   else if (run) t = 'Sta girando: il triangolino sul grafico scorre sulle colline. Dove la curva blu va sotto lo zero le calamite frenano, dove va sopra spingono.';
   else if (stops.length && Math.abs(om) < .01 && E) t = `Si è fermata a ${deg()}°, in una posizione di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con la tua ruota vera.`;
+  else if (st.coilOn) t = 'La bobina è ideale. Le cifre della corsa libera si riferiscono alla prova senza corrente.';
+  else if (M?.clipped) t = 'La prova ha raggiunto il limite di calcolo. La ruota è ancora in movimento.';
   else if (!st.stator.length) t = 'Nessuna calamita fissa: la ruota gira libera, frenata solo dai cuscinetti. Aggiungi una calamita e guarda come cambiano i numeri.';
   else if (flat) t = 'Disposizione perfettamente uniforme: la ruota non inciampa, scorre come se le calamite fisse non ci fossero.';
-  else if (push < hill) t = `La spinta di ${num(R().push0, 0)} giri/min vale ${num1(push)} mJ, ma la salita più alta è di ${num1(hill)} mJ: la ruota non riesce a scavalcarla e torna indietro. Aumenta la spinta o cerca una disposizione più scorrevole.`;
+  else if (M && M.turns<1) t = `La spinta vale ${num1(push)} mJ. Con questa disposizione la ruota percorre ${num(M.turns*360,1)}° prima di fermarsi o tornare indietro. Prova a cambiare il numero di calamite.`;
   else t = `${minima.length} posizioni di riposo e un picco di coppia di ${num1(tq * 100)} N·cm${M ? `; con la spinta fa ${num(M.turns, 1)} giri in ${num(M.secs, 1)} s` : ''}. Per una ruota più scorrevole guarda «Calamita per calamita» o prova l'ottimizzatore.`;
   if (v.textContent !== t) v.textContent = t;
 }
@@ -311,7 +352,8 @@ function breakdown() {
   el.innerHTML = vals.map((v, j) => `<button data-j="${j}" class="${j === sel ? 'on' : ''}"><span>n. ${j + 1}</span><i style="width:${Math.abs(v) / mx * 100}%;${v < 0 ? 'opacity:.55' : ''}"></i><span style="text-align:right">${v >= 0 ? '+' : '−'}${num1(Math.abs(v) * 100)}</span></button>`).join('') +
     `<p class="hint2">Valori in N·cm nel punto del picco (${Math.round(tqi * 360 / N)}°). Barra chiara = frena, piena = spinge.</p>`;
 }
-$('brk').onclick = e => { const b = e.target.closest('button[data-j]'); if (!b) return; sel = +b.dataset.j; sync(); breakdown(); draw(); };
+$('zoomG').onchange=graph; $('oneG').onchange=graph;
+$('brk').onclick = e => { const b = e.target.closest('button[data-j]'); if (!b) return; sel = +b.dataset.j; $('oneG').checked=true; sync(); breakdown(); draw(); };
 
 /* ---------- confronto ---------- */
 function cmp() {
@@ -461,7 +503,7 @@ $('printb').onclick = () => {
   try { window.print(); } catch (e) {}
   setTimeout(() => {
     $('optp').textContent = '';
-    const v = $('verd'); v.textContent = `Sagoma pronta: ${p.sheets} ${p.sheets === 1 ? 'foglio' : 'fogli'} A4 in scala 1:1 (stampa al 100%, senza "adatta alla pagina"). Se la finestra di stampa non si apre, usa il sito motoremagnetico.pages.dev.`;
+    const v = $('verd'); v.textContent = `Sagoma pronta: ${p.sheets} ${p.sheets === 1 ? 'foglio' : 'fogli'} A4 in scala 1:1 (stampa al 100%, senza "adatta alla pagina"). Se la finestra di stampa non si apre, usa il comando Stampa del browser.`;
   }, 300);
 };
 
@@ -525,7 +567,7 @@ $('prev').onclick = () => { if (!st.stator.length) return; sel = (sel - 1 + st.s
 $('next').onclick = () => { if (!st.stator.length) return; sel = (sel + 1) % st.stator.length; sync(); breakdown(); draw(); };
 $('push').onclick = push;
 $('stop').onclick = () => { stopNow(); draw(); };
-$('coil').onclick = () => { st.coilOn = !st.coilOn; sync(); if (st.coilOn && !run) { if (!E) E = {push:0, coil:0, fric:0, brake:0, u0:lookup(U, th)}; run = true; schedule(); } if (showField) fieldDirty = true; draw(); };
+$('coil').onclick = () => { flight=null; st.coilOn = !st.coilOn; sync(); if (st.coilOn && !run) { if (!E) E = {push:0, coil:0, fric:0, brake:0, u0:lookup(U, th)}; run = true; schedule(); } if (showField) fieldDirty = true; draw(); };
 $('edit').onclick = () => { edit = !edit; $('edit').textContent = edit ? 'Fine' : 'Sposta le calamite'; $('edit').classList.toggle('on', edit); $('bcw').classList.toggle('edit', edit); };
 $('fieldb').onclick = () => { showField = !showField; fieldDirty = true; $('fieldb').textContent = showField ? 'Nascondi il campo' : 'Mostra il campo'; $('fieldb').classList.toggle('on', showField); draw(); };
 $('ref').onclick = () => { if (!M) return; REF = Object.assign({}, M); $('ref').textContent = 'Riferimento: ' + REF.name; cmp(); };
@@ -584,7 +626,10 @@ cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end)
 const ro = new ResizeObserver(() => draw()); ro.observe(cv); ro.observe(gc);
 new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 
-window.BENCH = {preset};
+window.BENCH = {preset, compare(n){
+  if (opt) finishOpt();
+  preset('perendev'); st.n=n; geo();
+}};
 drawGuide(); fillMine();
 const boot = d => {
   if (d && Array.isArray(d.stator)) {

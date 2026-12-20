@@ -2,24 +2,14 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------- hero wheel ---------- */
-{
-  const cx = 260, cy = 250; let r = '', s = '';
-  for (let i = 0; i < 10; i++) {
-    const a = i * 36;
-    r += `<g transform="rotate(${a} ${cx} ${cy}) translate(${cx + 138} ${cy}) rotate(35)"><rect x="-18" y="-9" width="18" height="18" fill="#2a5fc4"/><rect x="0" y="-9" width="18" height="18" fill="#e8352a"/><rect x="-18" y="-9" width="36" height="4" fill="#fff" opacity=".35"/></g>`;
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = -150 + i * 15;
-    s += `<g transform="rotate(${a} ${cx} ${cy}) translate(${cx + 205 - i * 3} ${cy}) rotate(-20)"><rect x="-14" y="-10" width="14" height="20" fill="#e8352a"/><rect x="0" y="-10" width="14" height="20" fill="#2a5fc4"/><rect x="-14" y="-10" width="28" height="20" fill="none" stroke="#fff" stroke-opacity=".6"/></g>`;
-  }
-  $('rmag').innerHTML = r; $('stat').innerHTML = s;
-}
-
 /* ---------- home: esperimento del giorno ---------- */
 {
   const d = new Date(), i = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % SEGRETI.length, g = SEGRETI[i];
-  $('dayexp').innerHTML = `<span class="lab">L'esperimento di oggi</span><b>${esc(g.t)}</b><span>${esc(g.w)}</span><p style="margin:10px 0 0"><a href="#segreti">Scopri come provarlo →</a></p>`;
+  $('dayexp').innerHTML = `<span class="lab">La scoperta di oggi</span><b>${esc(g.t)}</b><span>${esc(g.w)}</span><p style="margin:10px 0 0"><a href="#segreti">Esplora il fenomeno</a></p>`;
+  $('dayexp').querySelector('a').addEventListener('click',()=>setTimeout(()=>{
+    const el=$('study'+i); el.classList.add('lit'); el.scrollIntoView({block:'center'});
+    setTimeout(()=>el.classList.remove('lit'),4000);
+  },80));
   document.querySelector('.feat[data-proj]').addEventListener('click', () => setTimeout(() => openProj('curie'), 60));
 }
 
@@ -28,17 +18,17 @@ let afam = 'all', aview = 'cards';
 function goBtn(m) {
   if (!m) return '';
   const [k, id] = m.split(':');
-  return `<button data-go="${k}" data-id="${id}">${k === '3d' ? 'Apri in 3D' : 'Prova al banco'}</button>`;
+  return `<button data-go="${k}" data-id="${id}">${k === '3d' ? 'Esplora in officina' : 'Prova al banco'}</button>`;
 }
 function drawArch() {
   const list = ARCH.filter(e => afam === 'all' || e.f === afam).sort((a, b) => a.k - b.k);
   if (aview === 'cards') {
-    $('arch').innerHTML = `<div class="agrid">${list.map(e => `<article class="ac" style="--k:${STATI[e.st][1]}">
+    $('arch').innerHTML = `<div class="agrid">${list.map(e => `<article class="ac" data-machine="${storyItem(e).id}" style="--k:${STATI[e.st][1]}">
       <div class="cm"><span>${esc(e.y)}</span><span>${FAM[e.f][0]}</span></div>
-      <h3>${esc(e.n)}</h3><div class="cw">${esc(e.w)}</div>
+      <h3>${esc(e.n)}</h3><div class="cw">${esc(e.w)}</div>${catalogFigure(storyItem(e).id)}
       <p class="int">${esc(e.int)}</p>
       <dl><dt>Cosa la rende interessante</dt><dd>${esc(e.ing)}</dd><dt>Il problema tecnico da risolvere</dt><dd>${esc(e.prob)}</dd><dt class="p">Cosa puoi provare in officina</dt><dd>${esc(e.off)}</dd></dl>
-      <div class="ft"><span class="stt"><i></i>${STATI[e.st][0]}</span>${goBtn(e.m)}</div></article>`).join('')}</div>`;
+      <div class="ft"><span class="stt"><i></i>${storyState(e)}</span>${goBtn(e.m)}</div>${storyLinks(e)}</article>`).join('')}</div>`;
   } else {
     $('arch').innerHTML = `<ol class="tline">${list.map(e => `<li><div class="yr">${esc(e.y)}</div><b>${esc(e.n)}</b><p>${esc(e.int)}</p>${goBtn(e.m)}</li>`).join('')}</ol>`;
   }
@@ -56,9 +46,9 @@ const KN = {mag:'solo magneti', ele:'magneti + elettricità', alt:'altre energie
 function drawTL(f) {
   $('tl').innerHTML = TL.filter(e => f === 'all' || e.k === f).map(e => {
     let lk = '';
-    if (e.m) { const [kind, id] = e.m.split(':'); lk = `<div class="lk"><button data-go="${kind}" data-id="${id}">${kind === '3d' ? 'Apri in 3D' : 'Prova al banco'}</button></div>`; }
+    if (e.m) { const [kind, id] = e.m.split(':'); lk = `<div class="lk"><button data-go="${kind}" data-id="${id}">${kind === '3d' ? 'Esplora in officina' : 'Prova al banco'}</button></div>`; }
     return `<li style="--k:${KC[e.k]}"><div class="yr">${esc(e.y)}</div><h3>${esc(e.n)}<span class="tag">${KN[e.k]}</span></h3><div class="who">${esc(e.w)}</div>
-    <div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}</li>`;
+    <div class="storyPlate">${catalogFigure(storyItem(e).id)}</div><div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}${storyLinks(e)}</li>`;
   }).join('');
 }
 $('flt').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('flt').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } drawTL(b.dataset.f); };
@@ -67,7 +57,7 @@ $('tl').onclick = e => {
   if (b.dataset.go === '3d') { window.SHOP?.show(b.dataset.id); location.hash = 'officina'; }
   else { window.BENCH?.preset(b.dataset.id); location.hash = 'banco'; }
 };
-drawTL('all');
+drawTL('all'); $('thumbHome').innerHTML=plate('johnson');
 addEventListener('claude:export', e => e.detail.setRows('#tl', TL.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Promessa:x.c, Idea:x.i, Esito:x.o}))));
 $('arch').onclick = e => {
   const b = e.target.closest('button[data-go]'); if (!b) return;
@@ -79,15 +69,15 @@ drawArch();
 addEventListener('claude:export', e => e.detail.setRows('#arch', ARCH.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Intuizione:x.int, Interessante:x.ing, Problema:x.prob, 'In officina':x.off}))));
 
 /* ---------- segreti ---------- */
-$('rules').innerHTML = SEGRETI.map(g => `<article><h3>${esc(g.t)}</h3><p class="w">${esc(g.w)}</p><p>${esc(g.s)}</p><p class="pr"><b>Prova al banco:</b> ${esc(g.p)}</p></article>`).join('');
-
+window.renderStudies(); window.startIron();
+window.openWorkshop=openProj;
 /* ---------- progetti ---------- */
 const DIFF = ['Tutti', 'Facile', 'Media', 'Impegnativa'];
 let pdiff = 'Tutti';
 function drawProj() {
   $('pfil').innerHTML = DIFF.map(d => `<button data-d="${d}" class="${d === pdiff ? 'on' : ''}" aria-pressed="${d === pdiff}">${d}</button>`).join('');
   $('plist2').innerHTML = PROGETTI.filter(p => pdiff === 'Tutti' || p.d === pdiff).map(p => `<details class="pc" id="pj-${p.id}"><summary><b>${esc(p.t)}</b><span class="tg"><b>${esc(p.d)}</b>${esc(p.tm)}</span><span class="sb">${esc(p.sub)}</span></summary>
-    <div class="pb"><p class="why">${esc(p.why)}</p>
+    <div class="pb">${plate(({impulsi:'impulse',ingranaggi:'gear',levita:'diamag',omopolare:'homo'})[p.id]||p.id)}<p class="why">${esc(p.why)}</p>
     <div><h4>Materiali</h4><ul>${p.mat.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h4 style="margin-top:12px">Misure</h4><p style="margin:0;font-size:15.5px">${esc(p.mis)}</p></div>
     <div><h4>Come si costruisce</h4><ol>${p.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
     <div style="grid-column:1/-1"><h4>Da qui puoi modificarlo</h4><ul>${p.var.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -227,7 +217,7 @@ window.cvar = cvar;
 
 
 /* ---------- pages ---------- */
-const PAGES = [['storia', 'La storia'], ['banco', 'Banco di prova'], ['segreti', 'I segreti del magnetismo'], ['officina', 'Officina']];
+const PAGES = [['storia', 'La storia'], ['banco', 'Banco di prova'], ['segreti', 'I segreti del magnetismo'], ['officina', 'Officina'], ['energia','Energia libera']];
 PAGES.forEach(([id], i) => {
   const nx = PAGES[i + 1], d = document.createElement('div'); d.className = 'nextp';
   d.innerHTML = nx ? `<a href="#${nx[0]}">Avanti: ${nx[1]} →</a>` : '<a href="#">Torna al laboratorio</a>';
@@ -243,3 +233,27 @@ function route() {
 }
 addEventListener('hashchange', route); route();
 }
+(()=>{
+ const lens=document.getElementById('lens');
+ const selector='.ac .plate, .storyPlate .plate, .subject .plate, .pb .plate';
+ function mark(){
+  for(const svg of document.querySelectorAll(selector)){
+   if(svg.parentNode.classList.contains('largeView'))continue;
+   const b=document.createElement('button');b.type='button'; b.className='largeView'; b.setAttribute('aria-label','Ingrandisci lo schema');
+   svg.replaceWith(b); b.append(svg);
+  }
+ }
+ mark();
+ for(const id of ['plist2','arch','tl'])new MutationObserver(mark).observe(document.getElementById(id),{childList:true});
+ document.addEventListener('click',e=>{
+   const b=e.target.closest('.largeView,[data-enlarge]');if(!b)return;
+   const card=b.closest('article,.pc,.entry,li');
+   const title=card.querySelector('h4,h3,summary b')?.textContent;
+   document.getElementById('lname').textContent=card.querySelector('h3')?.firstChild?.textContent||title||'Schema';
+   document.getElementById('lplate').replaceChildren(card.querySelector('.plate').cloneNode(true));
+   document.getElementById('lnote').textContent=card.querySelector('.emore p,.int,.why,.thinking,.cols div:nth-child(2)')?.lastChild?.textContent||'';
+   lens.showModal();
+ });
+ document.getElementById('lclose').onclick=()=>lens.close();
+ lens.onclick=e=>{if(e.target===lens)lens.close()};
+})();

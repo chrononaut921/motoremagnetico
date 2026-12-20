@@ -26,7 +26,9 @@ const ORDER = ['perendev', 'johnson', 'minato', 'bedini', 'searl', 'wilkins'];
 $('mtabs').innerHTML = ORDER.map(k => `<button data-k="${k}">${INFO[k].t.replace(/^(La |Il )/, '')}</button>`).join('');
 
 function fallback() {
-  const ld = $('ld'); if (ld) ld.textContent = 'Il 3D non si è potuto caricare su questo dispositivo. Le schede a destra funzionano comunque.';
+  stage.classList.add('drawing');
+  document.querySelector('#officina .lede').textContent='Su questo dispositivo il 3D non è disponibile. Scegli una macchina per esaminarne lo schema di principio, fuori scala.';
+  document.querySelector('#officina h3').textContent='Schemi delle macchine';
   for (const id of ['xp', 'kick', 'batt', 'xpb', 'view']) $(id).disabled = true;
   $('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) showInfo(b.dataset.k); };
   window.SHOP = {show: showInfo};
@@ -37,8 +39,13 @@ else { try { start(); } catch (e) { fallback(); } }
 
 function showInfo(k) {
   const m = INFO[k];
+  if(stage.classList.contains('drawing'))stage.innerHTML=window.plate(k);
   for (const b of $('mtabs').children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); }
   info.innerHTML = `<h3>${m.t}</h3><div style="color:var(--mut);font-size:15px">${m.d}</div><h4 class="s">L'idea</h4><p>${m.h}</p><h4>Cosa osservare</h4><p>${m.k}</p><button id="tob">Prova un principio simile al banco</button>`;
+  if(stage.classList.contains('drawing')){
+    const observations={minato:'Una bobina accesa troppo presto può frenare il passaggio. Dove collocheresti il sensore?', wilkins:'La distanza tra foro e magnete decide se la pallina riesce a staccarsi. Che cosa cambia se sposti il foro?',searl:'Osserva le tre piste concentriche. Dove introdurresti una variazione del campo lungo la pista?'};
+    if(observations[k])info.querySelector('p:last-of-type').textContent=observations[k];
+  }
   $('tob').onclick = () => { window.BENCH?.preset(m.b); location.hash = 'banco'; };
   $('battrow').style.display = m.batt ? '' : 'none';
 }
