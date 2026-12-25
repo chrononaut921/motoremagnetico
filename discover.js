@@ -41,6 +41,7 @@
   for(const b of document.querySelectorAll('[data-count]'))b.setAttribute('aria-pressed',String(+b.dataset.count===n));
  }
  for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{n=+b.dataset.count;step=0;render();window.BENCH.hush()};
+ $('perche').onclick=e=>{e.preventDefault();$('suono').open=true;$('suono').scrollIntoView({block:'center',behavior:'smooth'})};
  $('hearHome').onclick=()=>window.BENCH.listen(n,$('hearHome'));
  $('advance').onclick=()=>{step=(step+1)%(n*12/gcd(n,12));render()};
  $('tryIt').onclick=()=>{window.BENCH.compare(n);location.hash='banco';};

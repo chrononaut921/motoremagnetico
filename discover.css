@@ -42,3 +42,5 @@
 .hear span{font-size:15px;line-height:1.35;color:#fff}
 
 .hero .ask{font-size:17px;line-height:1.4;text-align:center;margin:12px auto 10px;max-width:400px;color:#fff}
+.hear a{color:#fff;text-decoration:underline}
+#suono{margin-bottom:10px}#suono+details{margin-top:0}

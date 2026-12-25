@@ -73,12 +73,18 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
   <svg id="rotorPlate" viewBox="-234 -231 468 462" role="img" aria-label="Ruota con dodici magneti fissi. Le linee dorate indicano i centri allineati."></svg>
   <p class="ask">Dodici calamite fisse, dodici sulla ruota. Con undici gira più libera? Prova e ascolta.</p>
   <div class="selector" role="group" aria-label="Calamite sul rotore"><span>Sulla ruota</span><button aria-pressed="true" data-count="12">12</button><button aria-pressed="false" data-count="11">11</button><button aria-pressed="false" data-count="10">10</button><button aria-pressed="false" data-count="9">9</button></div>
-  <div class="hear"><button id="hearHome">Ascolta la ruota</button><span>Lo strappo delle calamite trasformato in suono.</span></div>
+  <div class="hear"><button id="hearHome">Ascolta la ruota</button><span>Lo strappo delle calamite trasformato in suono. <a href="#suono" id="perche">Come nasce?</a></span></div>
  </div>
 </header>
 <section class="align"><div class="in">
  <div><h2 id="answer" aria-live="polite"></h2><p id="reveal"></p></div>
  <div><button id="advance">Prossimo allineamento</button> <button class="pri" id="tryIt">Prova al banco</button>
+ <details id="suono"><summary>Come nasce il suono?</summary>
+ <p>Quando la ruota gira, le calamite a volte la spingono e a volte la frenano. Il sito calcola questa forza in ogni punto del giro e la manda all’altoparlante: spinta in un verso, frenata nell’altro. Un altoparlante che va avanti e indietro fa un suono.</p>
+ <p>A velocità normale sarebbe troppo lento per sentirlo. Per questo la ruota viene accelerata fino a 22 giri al secondo.</p>
+ <p><b>Con dodici</b> calamite gli strappi arrivano tutti insieme: il suono è forte e basso. <b>Con undici</b> arrivano uno alla volta e quasi si annullano: resta un fischio leggero.</p>
+ <p>Più il suono è forte, più la ruota va a strappi. Non è la registrazione di un motore: è la forza delle calamite, resa udibile.</p>
+ </details>
  <details><summary>Da dove vengono questi numeri?</summary>
  <p>Segui una calamita della ruota. In un giro passa davanti a tutte e dodici quelle fisse. Con undici calamite sulla ruota hai 11 × 12 = 132 incontri. Avvengono uno per volta, ogni 2,73° circa. Con dodici ne hai 144, ma avvengono a gruppi di dodici, ogni 30°.</p>
  <p>Quante coppie si allineano insieme? Cerca il numero più grande che divide entrambi i conteggi. Per 12 e 10 è 2. Per 12 e 9 è 3. È il massimo comune divisore, e qui lo puoi vedere girare.</p>
