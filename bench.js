@@ -533,14 +533,25 @@ const P = { // g = distanza in mm tra il bordo della ruota e la faccia delle cal
   empty:   {n:8, tilt:0, coil:false, s:[]}
 };
 function mine() { try { return JSON.parse(localStorage.getItem('mm-designs') || '[]'); } catch (e) { return []; } }
+// progetti salvati prima della v2: le calamite fisse potevano stare dentro il legno. Le sposta tutte in fuori della stessa misura.
+function migrate() {
+  if (st.v === 2) return;
+  st.v = 2;
+  if (!st.stator.some(hits)) return;
+  if (R().rr === 85) R().rr = REAL0.rr;
+  const from = st.stator.map(m => ({...m}));
+  const shift = s => { st.stator = from.map(m => { const d = Math.hypot(m.x - C, m.y - C) || 1, k = (d + s * mmU()) / d; return {...m, x:C + (m.x - C) * k, y:C + (m.y - C) * k}; }); };
+  let s = 0; while (s < 80 && st.stator.some(hits)) shift(++s);
+  shift(s + 4); // e lascia qualche millimetro di aria
+}
 function preset(k) {
   if (String(k).startsWith('my:')) {
     const d = mine()[+k.slice(3)];
-    if (d) { drag = null; resetExperiment(); th = 0; stops = []; const keep = st.real; st = Object.assign({}, st, JSON.parse(JSON.stringify(d.st)), {preset:k}); st.real = Object.assign({...REAL0}, keep, d.st.real || {}); sel = st.stator.length ? 0 : -1; $('pre').value = k; writeReal(); sync(); rebuild(); draw(); return; }
+    if (d) { drag = null; resetExperiment(); th = 0; stops = []; const keep = st.real; st = Object.assign({}, st, JSON.parse(JSON.stringify(d.st)), {preset:k, v:d.st.v}); st.real = Object.assign({...REAL0}, keep, d.st.real || {}); migrate(); sel = st.stator.length ? 0 : -1; $('pre').value = k; writeReal(); sync(); rebuild(); draw(); return; }
     k = 'vgate';
   }
   const p = P[k] || P.vgate;
-  st.preset = k; st.n = p.n; st.tilt = p.tilt; st.coilOn = p.coil;
+  st.v = 2; st.preset = k; st.n = p.n; st.tilt = p.tilt; st.coilOn = p.coil;
   const rOf = g => sweep() + (R().sh / 2 + g) * mmU();
   st.stator = p.s.map(m => ({x:C + Math.cos(m.p * D) * rOf(m.g), y:C + Math.sin(m.p * D) * rOf(m.g), a:m.a}));
   sel = st.stator.length ? 0 : -1;
@@ -598,7 +609,7 @@ $('scancel').onclick = () => { $('saveform').hidden = true; $('saverow').hidden 
 $('saveform').onsubmit = e => {
   e.preventDefault();
   const name = $('sname').value.trim() || ('Progetto del ' + new Date().toLocaleDateString('it-IT'));
-  const list = mine(); list.push({name, st:{n:st.n, tilt:st.tilt, coilOn:st.coilOn, stator:st.stator, real:st.real}});
+  const list = mine(); list.push({name, st:{v:2, n:st.n, tilt:st.tilt, coilOn:st.coilOn, stator:st.stator, real:st.real}});
   try { localStorage.setItem('mm-designs', JSON.stringify(list)); } catch (err) {}
   fillMine(); st.preset = 'my:' + (list.length - 1); $('pre').value = st.preset;
   $('saveform').hidden = true; $('saverow').hidden = false; sync();
@@ -649,7 +660,7 @@ window.BENCH = {preset, compare(n){
 drawGuide(); fillMine();
 const boot = d => {
   if (d && Array.isArray(d.stator)) {
-    st = Object.assign({}, st, d); st.real = Object.assign({...REAL0}, d.real || {});
+    st = Object.assign({}, st, d); st.real = Object.assign({...REAL0}, d.real || {}); migrate();
     sel = st.stator.length ? 0 : -1; writeReal(); readReal(); calText();
     try { $('pre').value = st.preset; } catch (e) {}
     sync(); rebuild(); draw();
