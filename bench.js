@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const num = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
 const num1 = v => Math.abs(v) >= 100 ? num(v, 0) : Math.abs(v) >= 10 ? num(v, 1) : num(v, 2);
 
-const REAL0 = {grade:1.30, dia:30, mass:0.6, rd:15, rh:5, rr:14.2 / 15 * 100, sd:20, sh:10, fc:1, cald:10, calg:'', fn:20, fs:40, push0:60};
+const REAL0 = {grade:1.30, dia:30, mass:0.6, rd:15, rh:5, rr:14.2 / 15 * 100, sd:20, sh:10, fc:1, cald:10, calg:'', fn:20, fs:40, push0:60, lm:100, lr:10};
 let st = {n:8, tilt:35, stator:[], coilOn:false, preset:'vgate', real:{...REAL0}};
 let N = 2880, sel = 0, U = new Float64Array(N), T = new Float64Array(N), Uj = [], Tc = new Float64Array(N);
 let umin = 0, umax = 0, tq = 0, tqi = 0, minima = [], flat = false, kc = 1, hillJ = 0, wn = 0;
@@ -92,7 +92,7 @@ function rebuild() {
   $('vs').textContent = flat ? '0' : String(minima.length);
   $('vc').textContent = num1(tq * 100) + ' N·cm';
   $('vh').textContent = flat ? '0 mJ' : num1((umax - umin) * 1000) + ' mJ';
-  th = launchAngle(); flight = null;
+  th = launchAngle(); flight = null; hang = null; clearLift();
   M = null; $('vg').textContent = '…'; $('ve').textContent = '…';
   clearTimeout(mT); mT = setTimeout(metrics, 200);
   breakdown(); verdict();
@@ -166,14 +166,15 @@ function metrics() {
 }
 
 /* ---------- animazione ---------- */
-let flight=null;
-function resetExperiment() { flight=null; run = false; om = 0; E = null; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+let flight=null, hang=null;
+function resetExperiment() { flight=null; hang=null; run = false; om = 0; E = null; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 const schedule = () => { if (rafId === null) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
 function push() {
+  if (hang) { hang = null; clearLift(); th = launchAngle(); run = false; om = 0; }
   flight=null;
   if (!run && !st.coilOn) {
     th=launchAngle();
-    flight={...coast(120,true),time:0,j:3};
+    flight={...coast(120,true),from:launchAngle(),time:0,j:3};
   }
   if (!run) E = {push:0, coil:0, fric:0, brake:0, u0:lookup(U, th)};
   const I = inertia(), k = .5 * I * om * om, add = .5 * I * w0() * w0();
@@ -181,6 +182,69 @@ function push() {
   run = true; schedule();
 }
 function stopNow() { flight=null; if (E) E.brake += .5 * inertia() * om * om; run = false; om = 0; stillFor = 0; if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+/* ---------- attacca un peso ---------- */
+const load = () => ({m:R().lm / 1000, r:R().lr / 1000});
+// partenza da fermo: dalla posizione i la ruota avanza finché U + perdite resta sotto U(i)
+function bestRest(tl) {
+  const d = TAU / N, k = (fricTorque() + tl) * d, pitch = N / st.n; let best = {n:0, i:0};
+  for (let i = 0; i < pitch; i++) { let n = 0; while (n < 2 * N && U[(i + n + 1) % N] + k * (n + 1) < U[i]) n++; if (n > best.n) best = {n, i}; }
+  return best;
+}
+function liftRun(self, l = load(), record = true) {
+  const tl = l.m * 9.81 * l.r, d = TAU / N, I = inertia() + l.m * l.r * l.r;
+  const start = self ? bestRest(tl).i : Math.round(launchAngle() / d) % N, e0 = self ? 0 : .5 * inertia() * w0() ** 2, k = (fricTorque() + tl) * d;
+  let e = e0, w = Math.sqrt(2 * e0 / I), t = 0, a = 0; const trace = record ? [0, 0, w] : null;
+  for (let i = 1; i <= 2000000; i++) {
+    const nx = e0 + U[start] - U[(start + i) % N] - k * i;
+    if (nx <= 0) { const f = e > 0 ? e / (e - nx) : 0; if (f) { a += f * d; t += 2 * f * d / Math.max(w, 1e-9); if (trace) trace.push(t, a, 0); } break; }
+    const v = Math.sqrt(2 * nx / I); a += d; t += 2 * d / (w + v); w = v; e = nx; if (trace) trace.push(t, a, v);
+  }
+  const from = start * d, um = lookup(U, from + a) - U[start];
+  return {from, angle:a, secs:t, trace, h:a * l.r, work:tl * a, fric:fricTorque() * a, mag:um, e0, self, l};
+}
+function clearLift() { for (const id of ['lout', 'lcurve', 'ltip']) $(id).toggleAttribute('hidden', true); if ($('lbar')) $('lbar').innerHTML = ''; }
+function startLift(self) {
+  resetExperiment(); clearLift(); stops = [];
+  if (st.coilOn) { st.coilOn = false; sync(); }
+  $('bcw').scrollIntoView({block:'nearest', behavior:reduce ? 'auto' : 'smooth'});
+  const q = liftRun(self), out = $('lout'); th = q.from; out.hidden = false;
+  if (q.angle < 1e-3) { hang = {h:0, r:q.l.r, full:1}; out.textContent = !st.stator.length && self ? 'Senza calamite fisse e senza spinta non c’è niente che la muova.' : 'Il peso è troppo per questa disposizione: la ruota non parte. Prova con meno grammi o con un rocchetto più piccolo.'; draw(); liftCurve(self); return; }
+  hang = {h:0, r:q.l.r, full:q.h}; flight = {...q, time:0, j:3, lift:true}; om = q.trace[2];
+  out.textContent = 'Sta sollevando…'; run = true; draw(); schedule();
+}
+const mJ = v => num1(Math.max(0, v) * 1000) + ' mJ';
+function endLift(f, a) {
+  run = false; th = a; om = 0; hang = {h:f.h, r:f.l.r, full:f.h};
+  const cm = f.h * 100, hs = cm >= 100 ? num(cm / 100, 2) + ' m' : num(cm, cm < 10 ? 1 : 0) + ' cm', g = num(f.l.m * 1000, 0) + ' g', rel = Math.max(0, -f.mag), left = Math.max(0, f.mag), src = f.e0 + rel;
+  $('lout').textContent = f.self
+    ? `${g} salgono di ${hs}, senza spinta. Le calamite hanno dato ${mJ(rel)}, ${mJ(f.work)} sono finiti nel peso. Per rifarlo devi riportare la ruota al punto di partenza, e quei ${mJ(rel)} li rimetti tu.`
+    : `${g} salgono di ${hs} in ${num(f.angle / TAU, 2)} giri. La tua spinta valeva ${mJ(f.e0)} e ${mJ(f.work)} sono finiti nel peso${rel > 1e-5 ? `, con ${mJ(rel)} dalle calamite` : ''}.`;
+  const seg = [['nel peso', f.work, 'var(--n)'], ['attrito', f.fric, 'var(--mut)'], ['rimasti nelle calamite', left, 'var(--s)']].filter(x => x[1] > src * .002);
+  $('lbar').innerHTML = `<div class="ebar">${seg.map(x => `<div style="width:${x[1] / src * 100}%;background:${x[2]}"></div>`).join('')}</div><div class="eleg">${seg.map(x => `<span><i style="background:${x[2]}"></i>${x[0]} ${mJ(x[1])}</span>`).join('')}</div>`;
+  liftCurve(f.self); draw();
+}
+// lavoro utile per pesi diversi, con lo stesso rocchetto
+function liftCurve(self) {
+  const l = load(), top = Math.max(tq / 9.81 / l.r, l.m * 1.3, .05) * (self ? 1.02 : 1), pts = [], n = 260;
+  const at = m => liftRun(self, {m, r:l.r}, false).work;
+  for (let i = 1; i <= n; i++) pts.push([top * i / n, at(top * i / n)]);
+  let end = pts.length - 1; while (end > 8 && pts[end][1] < 1e-6 && pts[end][0] > l.m * 1.3) end--;
+  const P2 = pts.slice(0, end + 1), mx = P2[P2.length - 1][0], best = P2.reduce((a, b) => b[1] > a[1] ? b : a), my = best[1] || 1e-3;
+  const X = m => 44 + 360 * m / mx, Y = w => 150 - 122 * w / my, now = at(l.m), gr = v => { const g = v * 1000, q = 10 ** Math.max(0, Math.floor(Math.log10(g)) - 1), z = Math.round(g / q) * q; return z >= 1000 ? num(z / 1000, 1) + ' kg' : num(z, 0) + ' g'; };
+  $('lcurve').innerHTML = `<g font-size="13" fill="var(--mut)" font-family="inherit"><path d="M44 20V150H410" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+   <polyline points="44,150 ${P2.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--n)" stroke-width="2.5"/>
+   <circle cx="${X(best[0])}" cy="${Y(best[1])}" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(l.m)}" cy="${Y(now)}" r="5.5" fill="var(--s)"/>
+   <text x="38" y="33" text-anchor="end">${num1(my * 1000)}</text><text x="38" y="154" text-anchor="end">0</text><text x="48" y="14">mJ nel peso</text>
+   <text x="44" y="168">0</text><text x="410" y="168" text-anchor="end">${gr(mx)}</text><text x="227" y="186" text-anchor="middle" fill="var(--ink)">${best === P2[P2.length - 1] ? 'Qui più il peso è grande, più ne resta nel peso' : 'Rende di più con circa ' + gr(best[0])}</text></g>`;
+  $('lcurve').toggleAttribute('hidden', !(best[1] > 1e-5)); $('ltip').hidden = self || !st.stator.length || !(best[1] > 1e-5);
+}
+function drawHang(ink) {
+  const top = 372, y = top - Math.min(1, hang.h / (hang.full || 1)) * Math.min(130, hang.full / mPerU()), r = Math.max(4, hang.r / mPerU());
+  cx.fillStyle = '#7c838d'; cx.beginPath(); cx.arc(C, C, Math.min(r, WR * .8), 0, TAU); cx.fill(); cx.strokeStyle = ink; cx.lineWidth = 1.2; cx.stroke();
+  const x = C - Math.min(r, WR * .8); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x, C); cx.lineTo(x, y); cx.stroke();
+  cx.fillStyle = '#30353b'; cx.fillRect(x - 13, y, 26, 20); cx.strokeStyle = '#fff'; cx.lineWidth = 1; cx.strokeRect(x - 13, y, 26, 20);
+}
+$('lgo').onclick = () => startLift(false); $('lself').onclick = () => startLift(true);
 let lastField = 0;
 function loop(now) {
   rafId = null; if (!run) return;
@@ -193,11 +257,12 @@ function loop(now) {
     while(f.j+3<a.length && f.time>a[f.j]) f.j+=3;
     const j=f.j, t=f.time-a[j-3], d=a[j]-a[j-3];
     s.w=d>0?a[j-1]+(a[j+2]-a[j-1])*t/d:a[j+2];
-    s.a=launchAngle()+a[j-2]+.5*t*(a[j-1]+s.w);
-    if(f.time>=f.secs){s.a=launchAngle()+a[j+1]; s.w=a[j+2]; flight=null;}
+    s.a=f.from+a[j-2]+.5*t*(a[j-1]+s.w);
+    if(f.time>=f.secs){s.a=f.from+a[f.trace.length-2]; s.w=0; flight=null; if(f.lift) return endLift(f, s.a);}
     r={d:lookup(T,s.a)};
   } else for (let k = 0; k < sub; k++) { r = step(s, h, st.coilOn, true); if (E) { E.coil += r.coil; E.fric += r.fr; } }
   th = s.a; om = s.w;
+  if (hang && flight) hang.h = (th - flight.from) * hang.r;
   stillFor = om === 0 ? stillFor + dt : 0;
   if (stillFor > .4 && Math.abs(r.d) <= tf) {
     run = false; stops.push(deg()); if (stops.length > 8) stops.shift(); flash = now;
@@ -286,6 +351,7 @@ function draw() {
   cx.fillStyle = mut; cx.font = '12px IBM Plex Sans, sans-serif'; cx.textAlign = 'left';
   cx.fillText(`Ø ${num(R().dia, 0)} cm · rosso = nord`, 8, 392);
   if (showField) { cx.textAlign = 'right'; cx.fillText('campo: 1 mT azzurro → 200 mT rosso', 392, 392); }
+  if (hang) drawHang(ink);
   graph(); readouts();
 }
 function graph() {
@@ -336,6 +402,7 @@ function verdict() {
   const bad = st.stator.map((m, i) => hits(m) ? i + 1 : 0).filter(Boolean);
   if (bad.length && !run) t = `Così ${bad.length === 1 ? 'la calamita fissa ' + bad[0] + ' tocca' : 'le calamite fisse ' + bad.join(', ') + ' toccano'} la ruota. Allontanale un po' dal bordo.`.replace(bad.length === 1 ? 'Allontanale' : '\u0000', 'Allontanala');
   else if (st.coilOn && run) t = 'La bobina, ideale, dà alla ruota una spinta a ogni passaggio. Più la ruota è scorrevole, più piccola può essere la bobina che la tiene in moto.';
+  else if (hang) t = run ? 'Il filo si avvolge e il peso sale. Guarda come rallenta sulle salite della curva rossa.' : 'Il nottolino tiene il peso. Il conto è sotto, in «Attacca un peso».';
   else if (run) t = 'Sta girando: il triangolino sul grafico scorre sulle colline. Dove la curva blu va sotto lo zero le calamite frenano, dove va sopra spingono.';
   else if (stops.length && Math.abs(om) < .01 && E) t = `Si è fermata a ${deg()}°, in una posizione di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con il tuo motore.`;
   else if (st.coilOn) t = 'La bobina è ideale. Le cifre della corsa libera si riferiscono alla prova senza corrente.';
@@ -460,14 +527,16 @@ function readReal() {
   r.sd = Math.max(2, g('sd') || 20); r.sh = Math.max(1, g('sh') || 10);
   r.cald = Math.max(1, g('cald') || 10); r.calg = $('calg').value === '' ? '' : Math.max(0, g('calg'));
   r.fn = Math.max(.5, g('fn') || 20); r.fs = Math.max(1, g('fs') || 40); r.push0 = Math.max(5, g('push0') || 60);
+  r.lm = Math.min(20000, Math.max(1, g('lm') || 100)); r.lr = Math.min(200, Math.max(1, g('lr') || 10));
   const g0 = modelGrams(1);
   r.fc = r.calg !== '' && r.calg > 0 && Number.isFinite(g0) && g0 > 0 ? Math.sqrt(r.calg / g0) : 1;
 }
 function writeReal() {
   const r = R();
-  for (const [id, v] of [['dia', r.dia], ['mass', r.mass], ['rd', r.rd], ['rh', r.rh], ['rr', Math.round(r.rr * r.dia / 20) / 10], ['sd', r.sd], ['sh', r.sh], ['cald', r.cald], ['calg', r.calg], ['fn', r.fn], ['fs', r.fs], ['push0', r.push0]]) $(id).value = v;
+  for (const [id, v] of [['dia', r.dia], ['mass', r.mass], ['rd', r.rd], ['rh', r.rh], ['rr', Math.round(r.rr * r.dia / 20) / 10], ['sd', r.sd], ['sh', r.sh], ['cald', r.cald], ['calg', r.calg], ['fn', r.fn], ['fs', r.fs], ['push0', r.push0], ['lm', r.lm], ['lr', r.lr]]) $(id).value = v;
   $('grade').value = String(r.grade.toFixed(2)); if (!$('grade').value) $('grade').value = '1.30';
 }
+for (const id of ['lm', 'lr']) $(id).oninput = () => { readReal(); sync(false); if (hang) { resetExperiment(); th = launchAngle(); draw(); } clearLift(); };
 let rT = 0;
 $('realm').addEventListener('input', () => {
   readReal(); calText(); sync(false);

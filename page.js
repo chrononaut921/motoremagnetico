@@ -25,7 +25,7 @@ function drawArch() {
   if (aview === 'cards') {
     $('arch').innerHTML = `<div class="agrid">${list.map(e => `<article class="ac" data-machine="${storyItem(e).id}" style="--k:${STATI[e.st][1]}">
       <div class="cm"><span>${esc(e.y)}</span><span>${FAM[e.f][0]}</span></div>
-      <h3>${esc(e.n)}</h3><div class="cw">${esc(e.w)}</div>${catalogFigure(storyItem(e).id)}
+      <h3>${esc(e.n)}</h3><div class="cw">${esc(e.w)}</div>${fotoFor(storyItem(e).id)}${catalogFigure(storyItem(e).id)}
       <p class="int">${esc(e.int)}</p>
       <dl><dt>Cosa la rende interessante</dt><dd>${esc(e.ing)}</dd><dt>Il problema tecnico da risolvere</dt><dd>${esc(e.prob)}</dd><dt class="p">Cosa puoi provare in officina</dt><dd>${esc(e.off)}</dd></dl>
       <div class="ft"><span class="stt"><i></i>${storyState(e)}</span>${goBtn(e.m)}</div>${storyLinks(e)}</article>`).join('')}</div>`;
@@ -48,7 +48,7 @@ function drawTL(f) {
     let lk = '';
     if (e.m) { const [kind, id] = e.m.split(':'); lk = `<div class="lk"><button data-go="${kind}" data-id="${id}">${kind === '3d' ? 'Esplora in officina' : 'Prova al banco'}</button></div>`; }
     return `<li style="--k:${KC[e.k]}"><div class="yr">${esc(e.y)}</div><h3>${esc(e.n)}<span class="tag">${KN[e.k]}</span></h3><div class="who">${esc(e.w)}</div>
-    <div class="storyPlate">${catalogFigure(storyItem(e).id)}</div><div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}${storyLinks(e)}</li>`;
+    <div class="storyPlate">${fotoFor(storyItem(e).id) || catalogFigure(storyItem(e).id)}</div><div class="cols"><div><b>La promessa</b>${esc(e.c)}</div><div><b>Come doveva funzionare</b>${esc(e.i)}</div><div><b>Cosa è successo</b>${esc(e.o)}</div></div>${lk}${storyLinks(e)}</li>`;
   }).join('');
 }
 $('flt').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('flt').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } drawTL(b.dataset.f); };

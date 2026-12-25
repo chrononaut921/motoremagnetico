@@ -37,7 +37,7 @@
   $('elist').innerHTML=items.map(x=>`<details class="entry"><summary>
   <div class="mini" aria-hidden="true">${catalogFigure(x.id)}</div>
   <div><small>${cats[x.cat]}</small><b>${x.name}</b><span data-state="${x.state}">${evidence[x.state]}</span></div></summary>
-  <div class="emore"><button data-enlarge type="button">Ingrandisci lo schema</button><p>${x.note}</p>${refCard(x)}
+  <div class="emore">${fotoFor(x.id)}<button data-enlarge type="button">Ingrandisci lo schema</button><p>${x.note}</p>${refCard(x)}
   ${x.id<=26?'<button data-archive="'+x.id+'">Scheda dell’officina</button>':''}
   ${[10,16,76].includes(x.id)?'<a href="#segreti">Prova il disco di Faraday</a>':''}</div></details>`).join('') || '<p>Non ho trovato corrispondenze. Prova il cognome dell’inventore o azzera i filtri.</p>';
  }

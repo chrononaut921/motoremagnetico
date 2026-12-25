@@ -166,7 +166,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 <section class="band page" id="storia"><div class="in">
   <div class="atop">
     <div><h2>Otto secoli di invenzioni</h2>
-    <p class="lede">Segui 18 storie oppure apri «Le macchine» per confrontare 26 progetti e le prove da fare in officina. I disegni mostrano il principio, fuori scala.</p></div>
+    <p class="lede">Segui 18 storie oppure apri «Le macchine» per confrontare 26 progetti e le prove da fare in officina. Dove è rimasta un’immagine d’epoca, un brevetto o una fotografia, la trovi qui: toccala per ingrandirla.</p></div>
     <div class="vt" role="group" aria-label="Vista"><button id="vline" class="on" aria-pressed="true">Il racconto</button><button id="vcards" aria-pressed="false">Le macchine</button></div>
   </div>
   <p><a href="#energia">Cerca tra le 107 schede dell’archivio dell’energia libera</a></p><div id="vtl">
@@ -333,6 +333,16 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
         <button id="printb">Stampa la sagoma 1:1</button>
       </div>
       <p class="verdict o4" id="verd" aria-live="polite"></p>
+      <div class="adv o4 lift" style="margin-top:14px">
+        <h3 style="margin:12px 0 4px;font-size:19px">Attacca un peso</h3>
+        <p class="hint2">Un filo si avvolge su un rocchetto fissato all'asse e solleva un peso. Un nottolino lo tiene dove arriva.</p>
+        <div class="mg"><label>Peso (grammi)<input type="number" id="lm" min="1" max="20000" step="10" value="100"></label><label>Raggio rocchetto (mm)<input type="number" id="lr" min="1" max="200" step="1" value="10"></label></div>
+        <div class="btns" style="margin-top:10px"><button id="lgo" class="pri">Solleva con una spinta</button><button id="lself">Solleva senza spinta</button></div>
+        <p class="verdict" id="lout" aria-live="polite" hidden></p>
+        <div id="lbar"></div>
+        <svg id="lcurve" viewBox="0 0 420 190" role="img" aria-label="Lavoro utile al variare del peso" hidden></svg>
+        <p class="hint2" id="ltip" hidden>Il punto blu è il tuo peso. I denti sono le calamite: aggiungi qualche grammo e la ruota ne scavalca una in meno, così il peso si ferma più in basso.</p>
+      </div>
       <div class="adv o9" style="margin-top:14px">
         <h3 style="margin:12px 0 4px;font-size:19px">Calamita per calamita</h3>
         <p class="hint2">Quanto ogni calamita fissa contribuisce allo strappo più forte. Tocca una riga per selezionarla: la sua curva compare tratteggiata in rame sul grafico.</p>
@@ -423,6 +433,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <p><b>Velocità minima:</b> la velocità con cui devi lanciare la ruota perché superi tutte le salite e faccia un giro intero, attrito compreso.</p>
     <p><b>Ostacolo più alto:</b> l'energia che la ruota deve avere per superare il punto più duro del giro. Se la spinta è più debole, la ruota torna indietro.</p>
     <p><b>Ottimizzatore:</b> prova piccole modifiche casuali e tiene solo quelle che abbassano il picco. Trova buone soluzioni vicino a quella di partenza, non necessariamente la migliore in assoluto.</p>
+    <p><b>Attacca un peso:</b> il lavoro utile è peso × altezza. Con la spinta, la ruota parte dalla stessa posizione della corsa libera. Senza spinta, il banco prova tutte le posizioni di partenza e sceglie quella che solleva di più. In quel caso l'energia viene da te, che hai portato la ruota fin lì a mano contro le calamite.</p>
     <p><b>Ascolta lo strappo:</b> la curva blu di un giro intero diventa un'onda sonora, con la ruota accelerata fino a 22 giri al secondo e poi rallentata. Più il suono è forte, più la ruota strappa. Non è il rumore di un motore vero: è la coppia, resa udibile.</p>
     <p><b>Limiti:</b> calamite nello stesso piano della ruota, niente ferro vicino, bobina ideale. A distanze molto piccole (meno dello spessore della calamita) le forze sono approssimate: per questo c'è la taratura con la bilancia.</p>
   </details>
@@ -596,6 +607,7 @@ footer ul{padding-left:18px;margin:6px 0 14px}
 <script src="data.js"></script>
 <script src="plates.js"></script>
 <script src="catalog.js"></script>
+<script src="foto.js"></script>
 <script src="archive.js"></script>
 <script src="secrets.js"></script>
 <script src="page.js"></script>
