@@ -337,7 +337,7 @@ function verdict() {
   if (bad.length && !run) t = `Così ${bad.length === 1 ? 'la calamita fissa ' + bad[0] + ' tocca' : 'le calamite fisse ' + bad.join(', ') + ' toccano'} la ruota. Allontanale un po' dal bordo.`.replace(bad.length === 1 ? 'Allontanale' : '\u0000', 'Allontanala');
   else if (st.coilOn && run) t = 'La bobina, ideale, dà alla ruota una spinta a ogni passaggio. Più la ruota è scorrevole, più piccola può essere la bobina che la tiene in moto.';
   else if (run) t = 'Sta girando: il triangolino sul grafico scorre sulle colline. Dove la curva blu va sotto lo zero le calamite frenano, dove va sopra spingono.';
-  else if (stops.length && Math.abs(om) < .01 && E) t = `Si è fermata a ${deg()}°, in una posizione di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con la tua ruota vera.`;
+  else if (stops.length && Math.abs(om) < .01 && E) t = `Si è fermata a ${deg()}°, in una posizione di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con il tuo motore.`;
   else if (st.coilOn) t = 'La bobina è ideale. Le cifre della corsa libera si riferiscono alla prova senza corrente.';
   else if (M?.clipped) t = 'La prova ha raggiunto il limite di calcolo. La ruota è ancora in movimento.';
   else if (!st.stator.length) t = 'Nessuna calamita fissa: la ruota gira libera, frenata solo dai cuscinetti. Aggiungi una calamita e guarda come cambiano i numeri.';
@@ -621,7 +621,7 @@ const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si fer
 let gs = 0; try { gs = +localStorage.getItem('mm-guide2') || 0; } catch (e) {}
 function drawGuide() {
   $('guide').innerHTML = STEPS.map((x, i) => `<div class="${i < gs ? 'ok' : i === gs ? 'now' : ''}"><b>${i + 1}. ${x[0]}</b>${x[1]}</div>`).join('') +
-    (gs >= 3 ? '<div class="end"><b>Il banco è tuo.</b>Se vuoi, metti le misure della tua ruota in «Le misure della tua ruota».</div>' : '');
+    (gs >= 3 ? '<div class="end"><b>Il banco è tuo.</b>Se vuoi, metti le misure del tuo motore in «Le misure del tuo motore».</div>' : '');
 }
 function guideEvent(ev) {
   if ((gs === 0 && ev === 'stop') || (gs === 1 && ev === 'flip') || (gs === 2 && ev === 'opt')) { gs++; try { localStorage.setItem('mm-guide2', gs); } catch (e) {} drawGuide(); }
@@ -653,7 +653,41 @@ cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end)
 const ro = new ResizeObserver(() => draw()); ro.observe(cv); ro.observe(gc);
 new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 
-window.BENCH = {preset, compare(n){
+/* ---------- la coppia trasformata in suono ---------- */
+let AC = null, snd = null;
+function hush() { if (snd) { const s = snd; snd = null; s.btn.textContent = s.label; try { s.src.stop(); } catch (e) {} } }
+function sing(tab, btn) {
+  if (snd) { const same = snd.btn === btn; hush(); if (same) return; }
+  const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
+  AC = AC || new K(); AC.resume();
+  let pk = 0; for (const v of tab) pk = Math.max(pk, Math.abs(v));
+  const buf = AC.createBuffer(1, tab.length, AC.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < tab.length; i++) ch[i] = pk > 1e-7 ? tab[i] / pk : 0;
+  const src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + .03, r = f => f * tab.length / AC.sampleRate;
+  src.buffer = buf; src.loop = true;
+  src.playbackRate.setValueAtTime(r(1), t); src.playbackRate.exponentialRampToValueAtTime(r(22), t + 2.5); src.playbackRate.exponentialRampToValueAtTime(r(1), t + 6);
+  const vol = Math.min(.6, .5 * Math.sqrt(pk / 5)); // 5 N·m = 0,5: stessa scala per tutte le ruote
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .15); g.gain.setValueAtTime(vol, t + 5.5); g.gain.linearRampToValueAtTime(0, t + 6);
+  src.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + 6.05);
+  const me = snd = {src, btn, label:btn.textContent, vol}; btn.textContent = 'Ferma il suono';
+  src.onended = () => { if (snd === me) hush(); };
+}
+// coppia della ruota della pagina iniziale con n calamite, senza toccare il progetto sul banco
+function homeTorque(n) {
+  const keep = st, p = P.perendev, m = Math.ceil(2880 / n), t = new Float64Array(m * n);
+  try {
+    st = {...st, n, tilt:p.tilt, real:{...REAL0}};
+    const rr = sweep() + (R().sh / 2 + p.s[0].g) * mmU();
+    const sp = p.s.map(q => statorPoles({x:C + Math.cos(q.p * D) * rr, y:C + Math.sin(q.p * D) * rr, a:q.a})), u = new Float64Array(m);
+    for (let i = 0; i < m; i++) for (const a of rotorPoles(i / t.length * TAU)) for (const b of sp) u[i] += pairE(a, b);
+    for (let i = 0; i < t.length; i++) t[i] = -(u[(i + 1) % m] - u[(i + m - 1) % m]) * t.length / (2 * TAU);
+  } finally { st = keep; }
+  return t;
+}
+$('hear').onclick = () => sing(T, $('hear'));
+addEventListener('hashchange', hush);
+
+window.BENCH = {preset, hush, listen(n, btn) { sing(homeTorque(n), btn); }, homePeak:n => homeTorque(n).reduce((a, v) => Math.max(a, Math.abs(v)), 0) * 100, compare(n){
   if (opt) finishOpt();
   preset('perendev'); st.n=n; geo();
 }};

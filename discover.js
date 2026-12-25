@@ -40,7 +40,8 @@
   wheel.setAttribute('aria-label',n+' magneti sulla ruota e 12 fissi. '+units+'. Rotazione di '+(angle%360).toFixed(2)+' gradi.');
   for(const b of document.querySelectorAll('[data-count]'))b.setAttribute('aria-pressed',String(+b.dataset.count===n));
  }
- for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{n=+b.dataset.count;step=0;render()};
+ for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{n=+b.dataset.count;step=0;render();window.BENCH.hush()};
+ $('hearHome').onclick=()=>window.BENCH.listen(n,$('hearHome'));
  $('advance').onclick=()=>{step=(step+1)%(n*12/gcd(n,12));render()};
  $('tryIt').onclick=()=>{window.BENCH.compare(n);location.hash='banco';};
  render();

@@ -66,12 +66,13 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
  <div class="intro">
   <div class="ded">Per Pà &nbsp; / &nbsp; Natale 2026</div>
   <h1>Il laboratorio di Pio</h1>
-  <p>Pà, questa non è la tua ruota: è una per giocare. Ha dodici calamite fisse e dodici che girano. Se sulla ruota ne metti undici, sempre alla stessa distanza tra loro, secondo te gira più libera?</p>
+  <p>Pà, questo non è il tuo motore: è una ruota per giocare. Ha dodici calamite fisse e dodici che girano. Se sulla ruota ne metti undici, sempre alla stessa distanza tra loro, secondo te gira più libera?</p>
   <div class="go"><a href="#banco">Apri il banco di prova</a><a href="#storia">Esplora le macchine</a></div>
  </div>
  <div class="dial">
   <svg id="rotorPlate" viewBox="-234 -231 468 462" role="img" aria-label="Ruota con dodici magneti fissi. Le linee dorate indicano i centri allineati."></svg>
   <div class="selector" role="group" aria-label="Calamite sul rotore"><span>Sulla ruota</span><button aria-pressed="true" data-count="12">12</button><button aria-pressed="false" data-count="11">11</button><button aria-pressed="false" data-count="10">10</button><button aria-pressed="false" data-count="9">9</button></div>
+  <div class="hear"><button id="hearHome">Ascolta la ruota</button><span>Lo strappo delle calamite trasformato in suono. Prova 12, poi 11.</span></div>
  </div>
 </header>
 <section class="align"><div class="in">
@@ -104,7 +105,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 </style>
 <section class="band"><div class="in">
   <div class="today">
-    <a href="#officina" class="feat" data-proj="curie"><span class="lab">Da costruire questa settimana</span><b>Il motore di Curie</b><span>Una vera ruota a calamite che gira da sola finché c'è una fiamma. Il carburante è il calore: niente fili, niente pile.</span></a>
+    <a href="#officina" class="feat" data-proj="curie"><span class="lab">Se ti va di costruire</span><b>Il motore di Curie</b><span>Una vera ruota a calamite che gira da sola finché c'è una fiamma. Il carburante è il calore: niente fili, niente pile.</span></a>
     <div class="feat alt" id="dayexp"></div>
   </div>
   <h2 style="margin-top:34px">Il laboratorio</h2>
@@ -316,8 +317,8 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block}#printarea .pg{page-break-after:always;break-after:page}#printarea svg{display:block}@page{size:A4 portrait;margin:10mm}}
 </style>
   <h2>Banco di prova</h2>
-  <p class="lede">Una ruota, le calamite dove vuoi tu. Le cifre sono stime, la prova vera la fa la tua.</p>
-  <div class="papa"><b>Pà, qui puoi provare le tue idee.</b> Sposta le calamite, dai una spinta e guarda cosa cambia. Se vuoi, più in basso puoi mettere le misure della tua ruota.</div>
+  <p class="lede">Una ruota, le calamite dove vuoi tu. Le cifre sono stime, la prova vera la fa il tuo motore.</p>
+  <div class="papa"><b>Pà, qui puoi provare le tue idee.</b> Sposta le calamite, dai una spinta e guarda cosa cambia. Se vuoi, più in basso puoi mettere le misure del tuo motore.</div>
   <div class="guide" id="guide"></div>
   <div class="bench">
     <div>
@@ -327,6 +328,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
         <button id="stop">Ferma</button>
         <button id="edit" class="editb">Sposta le calamite</button>
         <button id="fieldb" class="fieldb">Mostra il campo</button>
+        <button id="hear">Ascolta lo strappo</button>
         <button id="coil" aria-pressed="false">Bobina: spenta</button>
         <button id="printb">Stampa la sagoma 1:1</button>
       </div>
@@ -380,7 +382,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
       <div class="btns"><button id="prev" aria-label="Calamita fissa precedente">◀</button><button id="next" aria-label="Calamita fissa successiva">▶</button><button id="add">+ Calamita fissa</button><button id="del">− Togli la scelta</button><button id="flip">Inverti i poli</button></div>
       <p id="meas" class="meas"></p>
       </div></details>
-      <details class="o8 adv" id="realm"><summary class="sum">Le misure della tua ruota</summary>
+      <details class="o8 adv" id="realm"><summary class="sum">Le misure del tuo motore</summary>
         <p class="hint2">Bastano diametro, peso e misure delle calamite. Se non conosci il grado lascia N42: lo corregge la bilancia, qui sotto. Per una calamita rettangolare scrivi il diametro di un disco con la stessa superficie (20 × 10 mm vale circa Ø 16).</p>
         <div class="mg" style="margin-top:6px">
           <label>Grado delle calamite<select id="grade"><option value="1.18">N35</option><option value="1.26">N40</option><option value="1.30" selected>N42</option><option value="1.35">N45</option><option value="1.40">N50</option><option value="1.45">N52</option><option value="0.39">Ferrite</option></select></label>
@@ -397,19 +399,19 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
         <div class="mg"><label>Distanza (mm)<input type="number" id="cald" min="1" max="100" step="1" value="10"></label><label>Grammi letti<input type="number" id="calg" min="0" step="1" placeholder="—"></label><label>&nbsp;<button type="button" id="calreset">Azzera</button></label></div>
         <p class="calout" id="calout"></p>
         <h4 style="margin:14px 0 4px">Attrito: taratura col cronometro</h4>
-        <p class="hint2">Togli le calamite fisse, dai una spinta alla ruota vera e conta quanti giri fa e in quanti secondi si ferma. Il banco stima una coppia resistente costante, trattando la ruota come un disco uniforme.</p>
+        <p class="hint2">Togli le calamite fisse, dai una spinta alla ruota del tuo motore e conta quanti giri fa e in quanti secondi si ferma. Il banco stima una coppia resistente costante, trattando la ruota come un disco uniforme.</p>
         <div class="mg"><label>Giri totali<input type="number" id="fn" min="0.5" step="0.5" value="20"></label><label>Secondi<input type="number" id="fs" min="1" step="1" value="40"></label><label>Spinta (giri/min)<input type="number" id="push0" min="5" max="1000" step="5" value="60"></label></div>
         <p class="calout" id="frout"></p>
       </details>
     </div>
   </div>
   <div class="garage">
-    <h3>In officina: confronta la ruota vera con il banco</h3>
+    <h3>In officina: confronta il tuo motore con il banco</h3>
     <ol>
-      <li>Inserisci le misure della tua ruota e delle calamite in «Le misure della tua ruota». Le due tarature servono solo se vuoi cifre più precise.</li>
+      <li>Inserisci le misure in «Le misure del tuo motore». Le due tarature servono solo se vuoi cifre più precise.</li>
       <li>Fai un segno rosso a matita su un raggio, come il segno rosso sulla ruota qui sopra.</li>
       <li>Senza spingere, lascia andare la ruota da 4 o 5 posizioni diverse e annota dove si ferma il segno.</li>
-      <li>Disponi le calamite sul banco come sulla tua ruota: i pallini rossi del grafico sono le posizioni di riposo previste.</li>
+      <li>Disponi le calamite sul banco come sul tuo motore: i pallini rossi del grafico sono le posizioni di riposo previste.</li>
       <li>Se gli arresti veri e quelli previsti coincidono, hai verificato le posizioni di equilibrio. Confronta anche la corsa libera. Se usi la sagoma stampata, controlla prima la scala con un righello.</li>
     </ol>
   </div>
@@ -421,6 +423,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <p><b>Velocità minima:</b> la velocità con cui devi lanciare la ruota perché superi tutte le salite e faccia un giro intero, attrito compreso.</p>
     <p><b>Ostacolo più alto:</b> l'energia che la ruota deve avere per superare il punto più duro del giro. Se la spinta è più debole, la ruota torna indietro.</p>
     <p><b>Ottimizzatore:</b> prova piccole modifiche casuali e tiene solo quelle che abbassano il picco. Trova buone soluzioni vicino a quella di partenza, non necessariamente la migliore in assoluto.</p>
+    <p><b>Ascolta lo strappo:</b> la curva blu di un giro intero diventa un'onda sonora, con la ruota accelerata fino a 22 giri al secondo e poi rallentata. Più il suono è forte, più la ruota strappa. Non è il rumore di un motore vero: è la coppia, resa udibile.</p>
     <p><b>Limiti:</b> calamite nello stesso piano della ruota, niente ferro vicino, bobina ideale. A distanze molto piccole (meno dello spessore della calamita) le forze sono approssimate: per questo c'è la taratura con la bilancia.</p>
   </details>
 </div></section>
