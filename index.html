@@ -66,7 +66,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
  <div class="intro">
   <div class="ded">Per Pà &nbsp; / &nbsp; Natale 2026</div>
   <h1>Il laboratorio di Pio</h1>
-  <p>Pà, ho una domanda per te. Ci sono dodici calamite fisse e dodici sulla ruota. Se sulla ruota ne metti undici, distribuite a intervalli regolari, secondo te la ruota gira più libera?</p>
+  <p>Pà, questa non è la tua ruota: è una per giocare. Ha dodici calamite fisse e dodici che girano. Se sulla ruota ne metti undici, sempre alla stessa distanza tra loro, secondo te gira più libera?</p>
   <div class="go"><a href="#banco">Apri il banco di prova</a><a href="#storia">Esplora le macchine</a></div>
  </div>
  <div class="dial">
@@ -80,7 +80,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
  <details><summary>Da dove vengono questi numeri?</summary>
  <p>Segui una calamita della ruota. In un giro passa davanti a tutte e dodici quelle fisse. Con undici calamite sulla ruota hai 11 × 12 = 132 incontri. Avvengono uno per volta, ogni 2,73° circa. Con dodici ne hai 144, ma avvengono a gruppi di dodici, ogni 30°.</p>
  <p>Quante coppie si allineano insieme? Cerca il numero più grande che divide entrambi i conteggi. Per 12 e 10 è 2. Per 12 e 9 è 3. È il massimo comune divisore, e qui lo puoi vedere girare.</p>
- <p>Con dodici contro dodici, le spinte dei magneti si sommano perché arrivano tutte nella stessa fase. Con undici, in uno stesso istante alcune possono frenare e altre spingere. Per capire quanto si compensano, guarda il picco di coppia al banco. Il disegno qui mostra solo la geometria. Nel banco entrano in gioco anche inclinazioni e distanze.</p>
+ <p>Con dodici contro dodici, le spinte dei magneti si sommano perché arrivano tutte nella stessa fase. Con undici, in uno stesso istante alcune possono frenare e altre spingere. Per capire quanto si compensano, guarda lo strappo più forte al banco. Il disegno qui mostra solo la geometria. Nel banco entrano in gioco anche inclinazioni e distanze.</p>
  </details></div>
 </div></section>
 
@@ -280,7 +280,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @media(max-width:700px){.guide{grid-template-columns:1fr}.guide div:not(.now):not(.end){display:none}}
 .sel{width:100%;min-height:44px;margin-top:6px;border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink);border:1.5px solid var(--ink)}
 .sum{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
-.editb{position:absolute;right:10px;top:10px;display:none;background:var(--card)}
+.editb{display:none;background:var(--card)}
 .editb.on{background:var(--n);color:#fff;border-color:var(--n)}
 @media(pointer:coarse){.editb{display:inline-flex;align-items:center}}
 .meas{font-size:15px;margin:0;background:var(--pan);border-radius:8px;padding:8px 12px}
@@ -296,8 +296,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 </style>
 <section class="band page" id="banco"><div class="in">
 <style>
-.bc .fieldb{position:absolute;left:10px;top:10px;background:var(--card);font-size:14px;min-height:38px}
-.bc .fieldb.on{background:var(--s);color:#fff;border-color:var(--s)}
+.fieldb.on{background:var(--s);color:#fff;border-color:var(--s)}
 .adv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px 12px}
 .adv .row{grid-template-columns:10em minmax(0,1fr) 4.6em}
 .adv select,.adv input[type=number]{width:100%;min-height:40px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 8px;font-size:16px}
@@ -317,27 +316,29 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block}#printarea .pg{page-break-after:always;break-after:page}#printarea svg{display:block}@page{size:A4 portrait;margin:10mm}}
 </style>
   <h2>Banco di prova</h2>
-  <p class="lede">Confronta due disposizioni, osserva la coppia lungo il giro e stampa una sagoma in scala 1:1. Le cifre sono stime del modello.</p>
-  <div class="papa"><b>Pà, qui puoi provare le tue idee.</b> Inserisci le misure della tua ruota e delle tue calamite, taralo con la bilancia e con il cronometro, e poi prova tutte le disposizioni che vuoi prima di prendere il trapano.</div>
+  <p class="lede">Una ruota, le calamite dove vuoi tu. Le cifre sono stime, la prova vera la fa la tua.</p>
+  <div class="papa"><b>Pà, qui puoi provare le tue idee.</b> Sposta le calamite, dai una spinta e guarda cosa cambia. Se vuoi, più in basso puoi mettere le misure della tua ruota.</div>
   <div class="guide" id="guide"></div>
   <div class="bench">
     <div>
-      <div class="bc o2" id="bcw"><canvas id="bcv" aria-label="Banco di prova: la ruota e le calamite fisse"></canvas><button id="fieldb" class="fieldb">Mostra il campo</button><button id="edit" class="editb">Sposta le calamite</button></div>
+      <div class="bc o2" id="bcw"><canvas id="bcv" aria-label="Banco di prova: la ruota e le calamite fisse"></canvas></div>
       <div class="btns o3" style="margin-top:12px">
         <button id="push" class="pri">Dai una spinta</button>
         <button id="stop">Ferma</button>
+        <button id="edit" class="editb">Sposta le calamite</button>
+        <button id="fieldb" class="fieldb">Mostra il campo</button>
         <button id="coil" aria-pressed="false">Bobina: spenta</button>
         <button id="printb">Stampa la sagoma 1:1</button>
       </div>
       <p class="verdict o4" id="verd" aria-live="polite"></p>
       <div class="adv o9" style="margin-top:14px">
         <h3 style="margin:12px 0 4px;font-size:19px">Calamita per calamita</h3>
-        <p class="hint2">Quanto ogni calamita fissa contribuisce al picco di coppia. Tocca una riga per selezionarla: la sua curva compare tratteggiata in rame sul grafico.</p>
+        <p class="hint2">Quanto ogni calamita fissa contribuisce allo strappo più forte. Tocca una riga per selezionarla: la sua curva compare tratteggiata in rame sul grafico.</p>
         <div class="brk" id="brk"></div>
       </div>
       <div class="adv o10" style="margin-top:14px">
         <h3 style="margin:12px 0 4px;font-size:19px">Ottimizzatore</h3>
-        <p class="hint2">Il computer prova migliaia di piccole modifiche alle calamite fisse e tiene quelle che rendono la ruota più scorrevole (picco di coppia più basso).</p>
+        <p class="hint2">Il computer prova migliaia di piccole modifiche alle calamite fisse e tiene quelle che rendono la ruota più scorrevole.</p>
         <div class="opt"><span>Può cambiare:</span><label><input type="checkbox" id="oa" checked>l'angolo</label><label><input type="checkbox" id="od" checked>la distanza</label><label><input type="checkbox" id="op">la posizione sull'anello</label></div>
         <div class="btns"><button id="ogo" class="pri">Cerca la disposizione più scorrevole</button><button id="oundo" disabled>Torna a prima</button></div>
         <p id="optp" aria-live="polite"></p>
@@ -361,10 +362,10 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
       </div>
       <div class="big o5">
         <div><b id="vg">—</b><span>corsa libera senza bobina</span></div>
-        <div><b id="vc">—</b><span>picco di coppia (più basso = più scorrevole)</span></div>
+        <div><b id="vc">—</b><span>strappo più forte (più basso = più scorrevole)</span></div>
         <div><b id="vs">—</b><span>posizioni di riposo</span></div>
-        <div><b id="vh">—</b><span>salita più alta da superare</span></div>
-        <div><b id="ve">—</b><span>soglia stimata per un giro senza bobina</span></div>
+        <div><b id="vh">—</b><span>ostacolo più alto da superare</span></div>
+        <div><b id="ve">—</b><span>velocità minima per fare un giro intero</span></div>
         <div><b id="vl">—</b><span>ultimo arresto · <span id="vr">0</span> giri/min</span></div>
       </div>
       <div class="cmp o5"><div class="btns"><button id="ref">Usa come riferimento</button></div><div class="scroll"><table id="cmpt"></table></div></div>
@@ -379,19 +380,20 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
       <div class="btns"><button id="prev" aria-label="Calamita fissa precedente">◀</button><button id="next" aria-label="Calamita fissa successiva">▶</button><button id="add">+ Calamita fissa</button><button id="del">− Togli la scelta</button><button id="flip">Inverti i poli</button></div>
       <p id="meas" class="meas"></p>
       </div></details>
-      <details class="o8 adv" id="realm"><summary class="sum">Le calamite e la ruota vere</summary>
+      <details class="o8 adv" id="realm"><summary class="sum">Le misure della tua ruota</summary>
+        <p class="hint2">Bastano diametro, peso e misure delle calamite. Se non conosci il grado lascia N42: lo corregge la bilancia, qui sotto. Per una calamita rettangolare scrivi il diametro di un disco con la stessa superficie (20 × 10 mm vale circa Ø 16).</p>
         <div class="mg" style="margin-top:6px">
-          <label>Grado<select id="grade"><option value="1.18">N35</option><option value="1.26">N40</option><option value="1.30" selected>N42</option><option value="1.35">N45</option><option value="1.40">N50</option><option value="1.45">N52</option><option value="0.39">Ferrite</option></select></label>
+          <label>Grado delle calamite<select id="grade"><option value="1.18">N35</option><option value="1.26">N40</option><option value="1.30" selected>N42</option><option value="1.35">N45</option><option value="1.40">N50</option><option value="1.45">N52</option><option value="0.39">Ferrite</option></select></label>
           <label>Diametro ruota (cm)<input type="number" id="dia" min="5" max="200" step="1" value="30"></label>
-          <label>Massa ruota (kg)<input type="number" id="mass" min="0.05" max="50" step="0.05" value="0.6"></label>
+          <label>Peso ruota con calamite (kg)<input type="number" id="mass" min="0.05" max="50" step="0.05" value="0.6"></label>
           <label>Calamite ruota: Ø (mm)<input type="number" id="rd" min="2" max="80" step="1" value="15"></label>
           <label>spessore (mm)<input type="number" id="rh" min="1" max="60" step="1" value="5"></label>
-          <label>Raggio anello (% ruota)<input type="number" id="rr" min="40" max="98" step="1" value="85"></label>
+          <label>Calamite ruota: distanza dal mozzo (cm)<input type="number" id="rr" min="1" max="98" step="0.1" value="14.2"></label>
           <label>Calamite fisse: Ø (mm)<input type="number" id="sd" min="2" max="80" step="1" value="20"></label>
           <label>spessore (mm)<input type="number" id="sh" min="1" max="60" step="1" value="10"></label>
         </div>
         <h4 style="margin:14px 0 4px">Taratura con la bilancia</h4>
-        <p class="hint2">Metti una calamita fissa sulla bilancia da cucina e avvicina dall'alto una calamita della ruota, poli che si respingono, alla distanza indicata. Scrivi i grammi letti: il banco corregge le sue forze.</p>
+        <p class="hint2">Metti sulla bilancia da cucina uno spessore di legno di circa 10 cm, che tiene la calamita lontana dalle parti in ferro. Appoggia sopra una calamita fissa, azzera, e avvicina dall'alto una calamita della ruota, poli che si respingono, alla distanza indicata. Scrivi i grammi letti: il banco corregge le sue forze.</p>
         <div class="mg"><label>Distanza (mm)<input type="number" id="cald" min="1" max="100" step="1" value="10"></label><label>Grammi letti<input type="number" id="calg" min="0" step="1" placeholder="—"></label><label>&nbsp;<button type="button" id="calreset">Azzera</button></label></div>
         <p class="calout" id="calout"></p>
         <h4 style="margin:14px 0 4px">Attrito: taratura col cronometro</h4>
@@ -404,20 +406,20 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
   <div class="garage">
     <h3>In officina: confronta la ruota vera con il banco</h3>
     <ol>
-      <li>Inserisci le misure della tua ruota e delle calamite in «Le calamite e la ruota vere», e fai le due tarature.</li>
+      <li>Inserisci le misure della tua ruota e delle calamite in «Le misure della tua ruota». Le due tarature servono solo se vuoi cifre più precise.</li>
       <li>Fai un segno rosso a matita su un raggio, come il segno rosso sulla ruota qui sopra.</li>
       <li>Senza spingere, lascia andare la ruota da 4 o 5 posizioni diverse e annota dove si ferma il segno.</li>
       <li>Disponi le calamite sul banco come sulla tua ruota: i pallini rossi del grafico sono le posizioni di riposo previste.</li>
-      <li>Se gli arresti veri e quelli previsti coincidono, hai verificato le posizioni di equilibrio. Confronta anche la corsa libera. Prima di forare verifica gli ingombri reali e la scala della stampa.</li>
+      <li>Se gli arresti veri e quelli previsti coincidono, hai verificato le posizioni di equilibrio. Confronta anche la corsa libera. Se usi la sagoma stampata, controlla prima la scala con un righello.</li>
     </ol>
   </div>
   <details class="how"><summary class="sum">Come funziona il banco, e cosa non può dire</summary>
     <p>Ogni calamita è descritta come due "cariche magnetiche" sulle sue due facce (modello di Gilbert), con una forza calcolata dal grado del neodimio e dalle misure. Il banco calcola l'energia magnetica in ogni posizione del giro (la curva rossa) e la coppia sulla ruota (la curva blu), poi muove la ruota con la sua inerzia e l'attrito misurato col cronometro. In un giro completo la ruota torna alla stessa energia magnetica: senza un'altra fonte di energia, la spinta si consuma nell'attrito.</p>
-    <p><b>Picco di coppia:</b> la spinta più forte che le calamite danno o tolgono alla ruota. Più è basso, meno la ruota inciampa. È la grandezza che gli ingegneri chiamano coppia di impuntamento.</p>
+    <p><b>Strappo più forte (picco di coppia):</b> la spinta più forte che le calamite danno o tolgono alla ruota. Più è basso, meno la ruota inciampa. È la grandezza che gli ingegneri chiamano coppia di impuntamento.</p>
     <p><b>Corsa libera.</b> La prova parte dal primo minimo di energia dopo lo zero, incluso lo zero se è un minimo. Il banco segue la ruota fino alla prima inversione o all’arresto. A ogni piccolo tratto sottrae l’energia spesa nell’attrito e tiene conto di quella che entra o esce dal campo magnetico. Una seconda spinta durante il moto cambia l’animazione. Le cifre restano quelle della prova con una sola spinta, senza bobina.</p>
     <p><b>Un passo del rotore.</b> Con otto calamite uguali e regolarmente distanziate, la stessa disposizione si ripresenta ogni 45°. Togli la spunta per vedere il giro intero. La linea rossa indica l’energia tra il minimo e il massimo. La scala in N·cm vale per la coppia.</p>
-    <p><b>Spinta minima.</b> la velocità con cui devi lanciare la ruota perché superi tutte le salite e faccia un giro intero, attrito compreso.</p>
-    <p><b>Salita più alta:</b> l'energia che la ruota deve avere per superare il punto più duro del giro. Se la spinta è più debole, la ruota torna indietro.</p>
+    <p><b>Velocità minima:</b> la velocità con cui devi lanciare la ruota perché superi tutte le salite e faccia un giro intero, attrito compreso.</p>
+    <p><b>Ostacolo più alto:</b> l'energia che la ruota deve avere per superare il punto più duro del giro. Se la spinta è più debole, la ruota torna indietro.</p>
     <p><b>Ottimizzatore:</b> prova piccole modifiche casuali e tiene solo quelle che abbassano il picco. Trova buone soluzioni vicino a quella di partenza, non necessariamente la migliore in assoluto.</p>
     <p><b>Limiti:</b> calamite nello stesso piano della ruota, niente ferro vicino, bobina ideale. A distanze molto piccole (meno dello spessore della calamita) le forze sono approssimate: per questo c'è la taratura con la bilancia.</p>
   </details>

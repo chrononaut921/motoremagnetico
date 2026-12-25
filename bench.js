@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const num = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
 const num1 = v => Math.abs(v) >= 100 ? num(v, 0) : Math.abs(v) >= 10 ? num(v, 1) : num(v, 2);
 
-const REAL0 = {grade:1.30, dia:30, mass:0.6, rd:15, rh:5, rr:85, sd:20, sh:10, fc:1, cald:10, calg:'', fn:20, fs:40, push0:60};
+const REAL0 = {grade:1.30, dia:30, mass:0.6, rd:15, rh:5, rr:14.2 / 15 * 100, sd:20, sh:10, fc:1, cald:10, calg:'', fn:20, fs:40, push0:60};
 let st = {n:8, tilt:35, stator:[], coilOn:false, preset:'vgate', real:{...REAL0}};
 let N = 2880, sel = 0, U = new Float64Array(N), T = new Float64Array(N), Uj = [], Tc = new Float64Array(N);
 let umin = 0, umax = 0, tq = 0, tqi = 0, minima = [], flat = false, kc = 1, hillJ = 0, wn = 0;
@@ -333,7 +333,9 @@ function readouts() {
 function verdict() {
   const v = $('verd'), push = .5 * inertia() * w0() * w0() * 1000, hill = (umax - umin) * 1000;
   let t;
-  if (st.coilOn && run) t = 'La bobina, ideale, dà alla ruota una spinta a ogni passaggio. Più la ruota è scorrevole, più piccola può essere la bobina che la tiene in moto.';
+  const bad = st.stator.map((m, i) => hits(m) ? i + 1 : 0).filter(Boolean);
+  if (bad.length && !run) t = `Così ${bad.length === 1 ? 'la calamita fissa ' + bad[0] + ' tocca' : 'le calamite fisse ' + bad.join(', ') + ' toccano'} la ruota. Allontanale un po' dal bordo.`.replace(bad.length === 1 ? 'Allontanale' : '\u0000', 'Allontanala');
+  else if (st.coilOn && run) t = 'La bobina, ideale, dà alla ruota una spinta a ogni passaggio. Più la ruota è scorrevole, più piccola può essere la bobina che la tiene in moto.';
   else if (run) t = 'Sta girando: il triangolino sul grafico scorre sulle colline. Dove la curva blu va sotto lo zero le calamite frenano, dove va sopra spingono.';
   else if (stops.length && Math.abs(om) < .01 && E) t = `Si è fermata a ${deg()}°, in una posizione di riposo. Il trattino rosso sul bordo lo ricorda: confrontalo con la tua ruota vera.`;
   else if (st.coilOn) t = 'La bobina è ideale. Le cifre della corsa libera si riferiscono alla prova senza corrente.';
@@ -341,7 +343,7 @@ function verdict() {
   else if (!st.stator.length) t = 'Nessuna calamita fissa: la ruota gira libera, frenata solo dai cuscinetti. Aggiungi una calamita e guarda come cambiano i numeri.';
   else if (flat) t = 'Disposizione perfettamente uniforme: la ruota non inciampa, scorre come se le calamite fisse non ci fossero.';
   else if (M && M.turns<1) t = `La spinta vale ${num1(push)} mJ. Con questa disposizione la ruota percorre ${num(M.turns*360,1)}° prima di fermarsi o tornare indietro. Prova a cambiare il numero di calamite.`;
-  else t = `${minima.length} posizioni di riposo e un picco di coppia di ${num1(tq * 100)} N·cm${M ? `; con la spinta fa ${num(M.turns, 1)} giri in ${num(M.secs, 1)} s` : ''}. Per una ruota più scorrevole guarda «Calamita per calamita» o prova l'ottimizzatore.`;
+  else t = `${minima.length} posizioni di riposo e uno strappo di ${num1(tq * 100)} N·cm${M ? `; con la spinta fa ${num(M.turns, 1)} giri in ${num(M.secs, 1)} s` : ''}. Per una ruota più scorrevole guarda «Calamita per calamita» o prova l'ottimizzatore.`;
   if (v.textContent !== t) v.textContent = t;
 }
 function breakdown() {
@@ -350,7 +352,7 @@ function breakdown() {
   const dth = TAU / N, i = tqi, vals = Uj.map(a => -(a[(i + 1) % N] - a[(i - 1 + N) % N]) / (2 * dth));
   const mx = Math.max(...vals.map(Math.abs)) || 1;
   el.innerHTML = vals.map((v, j) => `<button data-j="${j}" class="${j === sel ? 'on' : ''}"><span>n. ${j + 1}</span><i style="width:${Math.abs(v) / mx * 100}%;${v < 0 ? 'opacity:.55' : ''}"></i><span style="text-align:right">${v >= 0 ? '+' : '−'}${num1(Math.abs(v) * 100)}</span></button>`).join('') +
-    `<p class="hint2">Valori in N·cm nel punto del picco (${Math.round(tqi * 360 / N)}°). Barra chiara = frena, piena = spinge.</p>`;
+    `<p class="hint2">Valori in N·cm nel punto dello strappo più forte (${Math.round(tqi * 360 / N)}°). Barra chiara = frena, piena = spinge.</p>`;
 }
 $('zoomG').onchange=graph; $('oneG').onchange=graph;
 $('brk').onclick = e => { const b = e.target.closest('button[data-j]'); if (!b) return; sel = +b.dataset.j; $('oneG').checked=true; sync(); breakdown(); draw(); };
@@ -359,7 +361,7 @@ $('brk').onclick = e => { const b = e.target.closest('button[data-j]'); if (!b) 
 function cmp() {
   const t = $('cmpt');
   if (!REF || !M) { t.innerHTML = REF ? '' : '<tr><td style="color:var(--mut)">Fissa un progetto come riferimento, poi cambia le calamite: qui vedi il confronto.</td></tr>'; return; }
-  const rows = [['Posizioni di riposo', 'pos', 0, v => String(v)], ['Picco di coppia (N·cm)', 'peak', -1, num1], ['Salita più alta (mJ)', 'hill', -1, num1], ['Corsa libera (giri)', 'turns', 1, v => num(v, 2)], ['Spinta minima (giri/min)', 'vmin', -1, v => num(v, 0)]];
+  const rows = [['Posizioni di riposo', 'pos', 0, v => String(v)], ['Strappo più forte (N·cm)', 'peak', -1, num1], ['Ostacolo più alto (mJ)', 'hill', -1, num1], ['Corsa libera (giri)', 'turns', 1, v => num(v, 2)], ['Velocità minima (giri/min)', 'vmin', -1, v => num(v, 0)]];
   t.innerHTML = `<tr><th></th><th>${esc(REF.name)}</th><th>Adesso</th></tr>` + rows.map(([l, k, dir, f]) => {
     const a = REF[k], b = M[k], better = dir && a !== null && b !== null && (dir > 0 ? b > a * 1.01 : b < a * .99);
     return `<tr><td>${l}</td><td>${f(a)}</td><td class="${better ? 'b' : ''}">${f(b)}${better ? ' ▲' : ''}</td></tr>`;
@@ -375,7 +377,20 @@ function contrib(m, cache) {
   return c;
 }
 function peakOf(u) { let pk = 0; const dth = TAU / OS; for (let i = 0; i < OS; i++) pk = Math.max(pk, Math.abs(u[(i + 1) % OS] - u[(i - 1 + OS) % OS]) / (2 * dth)); return pk; }
-function minR() { return RRw() + (R().rh / 2 + R().sh / 2 + 3) / 1000 / mPerU(); }
+const mmU = () => 1 / 1000 / mPerU();
+// bordo più esterno di ciò che gira: il legno o gli angoli delle calamite della ruota
+function sweep() {
+  const a = st.tilt * D, l = R().rh / 2 * mmU(), t = R().rd / 2 * mmU();
+  let r = WR;
+  for (const i of [-1, 1]) for (const j of [-1, 1]) r = Math.max(r, Math.hypot(RRw() + i * l * Math.cos(a) - j * t * Math.sin(a), i * l * Math.sin(a) + j * t * Math.cos(a)));
+  return r;
+}
+// una calamita fissa tocca se la distanza tra mozzo e il suo rettangolo è minore del raggio che gira
+function hits(m) {
+  const a = sAng(m), dx = C - m.x, dy = C - m.y, u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)), v = Math.abs(dy * Math.cos(a) - dx * Math.sin(a));
+  return Math.hypot(Math.max(0, u - R().sh / 2 * mmU()), Math.max(0, v - R().sd / 2 * mmU())) < sweep() - .01;
+}
+function minR() { return sweep() + (R().sh / 2 + 1) * mmU(); }
 function optStep() {
   if (!opt) return;
   const t0 = performance.now(), canA = $('oa').checked, canD = $('od').checked, canP = $('op').checked;
@@ -388,13 +403,14 @@ function optStep() {
     if (canD && Math.random() < .5) r = Math.max(minR(), Math.min(195, r0 + (Math.random() - .5) * 16 * (.3 + temp)));
     if (canP && Math.random() < .4) p = p0 + (Math.random() - .5) * 10 * D * (.3 + temp);
     m.x = C + Math.cos(p) * r; m.y = C + Math.sin(p) * r;
+    if (hits(m) && !hits(opt.best[j])) continue;
     const cj = contrib(m, opt.cache), sum = new Float64Array(OS);
     for (let i = 0; i < OS; i++) sum[i] = opt.sum[i] - opt.c[j][i] + cj[i];
     const pk = peakOf(sum);
     if (pk < opt.bestPk) { opt.best[j] = m; opt.c[j] = cj; opt.sum = sum; opt.bestPk = pk; opt.lastImp = opt.it; }
     if (opt.it - opt.lastImp > 400) opt.max = opt.it;
   }
-  $('optp').textContent = `Prova ${opt.it} · picco da ${num1(opt.start * 100)} a ${num1(opt.bestPk * 100)} N·cm (−${Math.round((1 - opt.bestPk / opt.start) * 100)}%)`;
+  $('optp').textContent = `Prova ${opt.it} · strappo da ${num1(opt.start * 100)} a ${num1(opt.bestPk * 100)} N·cm (−${Math.round((1 - opt.bestPk / opt.start) * 100)}%)`;
   st.stator = opt.best.map(m => ({...m})); draw();
   if (opt.it >= opt.max) finishOpt(); else requestAnimationFrame(optStep);
 }
@@ -440,7 +456,7 @@ function readReal() {
   const g = id => +$(id).value;
   const r = R();
   r.grade = +$('grade').value; r.dia = Math.max(5, g('dia') || 30); r.mass = Math.max(.05, g('mass') || .6);
-  r.rd = Math.max(2, g('rd') || 15); r.rh = Math.max(1, g('rh') || 5); r.rr = Math.min(98, Math.max(40, g('rr') || 85));
+  r.rd = Math.max(2, g('rd') || 15); r.rh = Math.max(1, g('rh') || 5); r.rr = Math.min(98, Math.max(40, (g('rr') || r.dia * .475) / (r.dia / 2) * 100));
   r.sd = Math.max(2, g('sd') || 20); r.sh = Math.max(1, g('sh') || 10);
   r.cald = Math.max(1, g('cald') || 10); r.calg = $('calg').value === '' ? '' : Math.max(0, g('calg'));
   r.fn = Math.max(.5, g('fn') || 20); r.fs = Math.max(1, g('fs') || 40); r.push0 = Math.max(5, g('push0') || 60);
@@ -449,7 +465,7 @@ function readReal() {
 }
 function writeReal() {
   const r = R();
-  for (const [id, v] of [['dia', r.dia], ['mass', r.mass], ['rd', r.rd], ['rh', r.rh], ['rr', r.rr], ['sd', r.sd], ['sh', r.sh], ['cald', r.cald], ['calg', r.calg], ['fn', r.fn], ['fs', r.fs], ['push0', r.push0]]) $(id).value = v;
+  for (const [id, v] of [['dia', r.dia], ['mass', r.mass], ['rd', r.rd], ['rh', r.rh], ['rr', Math.round(r.rr * r.dia / 20) / 10], ['sd', r.sd], ['sh', r.sh], ['cald', r.cald], ['calg', r.calg], ['fn', r.fn], ['fs', r.fs], ['push0', r.push0]]) $(id).value = v;
   $('grade').value = String(r.grade.toFixed(2)); if (!$('grade').value) $('grade').value = '1.30';
 }
 let rT = 0;
@@ -481,7 +497,7 @@ function templateSVG() {
   st.stator.forEach(m => { const x = toMM(m.x - C), y = toMM(m.y - C); x0 = Math.min(x0, x - r.sd); x1 = Math.max(x1, x + r.sd); y0 = Math.min(y0, y - r.sd); y1 = Math.max(y1, y + r.sd + 6); });
   if (st.coilOn) x1 = Math.max(x1, toMM(COIL.x - C) + 12);
   x0 -= 10; x1 += 10; y0 -= 30; y1 += 24;
-  items.push(`<g transform="translate(${x0 + 4} ${y1 - 8})"><path d="M0 0H100M0 -2V2M50 -1.5V1.5M100 -2V2" stroke="#000" stroke-width="0.4"/><text x="0" y="-4" font-size="3.5">100 mm: controlla col righello prima di forare</text></g>`);
+  items.push(`<g transform="translate(${x0 + 4} ${y1 - 8})"><path d="M0 0H100M0 -2V2M50 -1.5V1.5M100 -2V2" stroke="#000" stroke-width="0.4"/><text x="0" y="-4" font-size="3.5">100 mm: controlla col righello</text></g>`);
   items.push(`<text x="${x0 + 4}" y="${y0 + 9}" font-size="4.2" font-weight="bold">Il laboratorio di Pio · sagoma 1:1</text><text x="${x0 + 4}" y="${y0 + 15}" font-size="3.2">Ruota Ø ${r.dia} cm · ${st.n} calamite Ø${r.rd}×${r.rh} mm a ${num(rr, 1)} mm dal centro, angolo ${st.tilt}°</text><text x="${x0 + 4}" y="${y0 + 20}" font-size="3.2">Calamite fisse Ø${r.sd}×${r.sh} mm, numerate · N = polo nord · stampa al 100%, ritaglia lungo il tratteggio e unisci i fogli</text>`);
   return {body:items.join(''), box:[x0, y0, x1 - x0, y1 - y0]};
 }
@@ -508,11 +524,11 @@ $('printb').onclick = () => {
 };
 
 /* ---------- preset e salvataggi ---------- */
-const P = { // g = distanza in mm tra le facce delle calamite fisse e quelle della ruota
-  vgate:   {n:8, tilt:35, coil:false, s:Array.from({length:9}, (_, i) => ({p:-150 + i * 14, g:30 - i * 2.8, a:180}))},
-  spiral:  {n:6, tilt:0, coil:false, s:Array.from({length:12}, (_, i) => ({p:i * 27, g:35 - i * 2.5, a:180}))},
+const P = { // g = distanza in mm tra il bordo della ruota e la faccia delle calamite fisse
+  vgate:   {n:8, tilt:35, coil:false, s:Array.from({length:9}, (_, i) => ({p:-150 + i * 14, g:25 - i * 2.5, a:180}))},
+  spiral:  {n:6, tilt:0, coil:false, s:Array.from({length:12}, (_, i) => ({p:i * 27, g:30 - i * 2.25, a:180}))},
   perendev:{n:12, tilt:45, coil:false, s:Array.from({length:12}, (_, i) => ({p:i * 30 + 10, g:10, a:135}))},
-  single:  {n:8, tilt:0, coil:false, s:[{p:0, g:8, a:0}]},
+  single:  {n:8, tilt:0, coil:false, s:[{p:0, g:5, a:0}]},
   minato:  {n:8, tilt:40, coil:true, s:[]},
   empty:   {n:8, tilt:0, coil:false, s:[]}
 };
@@ -525,7 +541,7 @@ function preset(k) {
   }
   const p = P[k] || P.vgate;
   st.preset = k; st.n = p.n; st.tilt = p.tilt; st.coilOn = p.coil;
-  const rOf = g => RRw() + (R().rh / 2 + R().sh / 2 + g) / 1000 / mPerU();
+  const rOf = g => sweep() + (R().sh / 2 + g) * mmU();
   st.stator = p.s.map(m => ({x:C + Math.cos(m.p * D) * rOf(m.g), y:C + Math.sin(m.p * D) * rOf(m.g), a:m.a}));
   sel = st.stator.length ? 0 : -1;
   drag = null; stops = []; $('pre').value = k; resetExperiment(); th = 0; sync(); rebuild(); draw();
@@ -590,11 +606,11 @@ $('saveform').onsubmit = e => {
 $('dels').onclick = () => { const i = +String(st.preset).slice(3), list = mine(); list.splice(i, 1); try { localStorage.setItem('mm-designs', JSON.stringify(list)); } catch (err) {} fillMine(); preset('vgate'); };
 
 /* ---------- guida ---------- */
-const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si ferma il segno rosso.'], ['Cambia una calamita', 'Scegli una calamita fissa (◀ ▶) e premi «Inverti i poli».'], ['Fai cercare il computer', 'Premi «Cerca la disposizione più scorrevole» e guarda il picco di coppia scendere.']];
+const STEPS = [['Dai una spinta', 'Premi «Dai una spinta» e guarda dove si ferma il segno rosso.'], ['Cambia una calamita', 'Scegli una calamita fissa (◀ ▶) e premi «Inverti i poli».'], ['Fai cercare il computer', 'Premi «Cerca la disposizione più scorrevole» e guarda lo strappo più forte scendere.']];
 let gs = 0; try { gs = +localStorage.getItem('mm-guide2') || 0; } catch (e) {}
 function drawGuide() {
   $('guide').innerHTML = STEPS.map((x, i) => `<div class="${i < gs ? 'ok' : i === gs ? 'now' : ''}"><b>${i + 1}. ${x[0]}</b>${x[1]}</div>`).join('') +
-    (gs >= 3 ? '<div class="end"><b>Il banco è tuo.</b>Ora inserisci le misure vere della tua ruota in «Le calamite e la ruota vere» e fai le due tarature.</div>' : '');
+    (gs >= 3 ? '<div class="end"><b>Il banco è tuo.</b>Se vuoi, metti le misure della tua ruota in «Le misure della tua ruota».</div>' : '');
 }
 function guideEvent(ev) {
   if ((gs === 0 && ev === 'stop') || (gs === 1 && ev === 'flip') || (gs === 2 && ev === 'opt')) { gs++; try { localStorage.setItem('mm-guide2', gs); } catch (e) {} drawGuide(); }
