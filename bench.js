@@ -162,7 +162,17 @@ function metrics() {
   M = {clipped:fr.clipped,pos:flat ? 0 : minima.length, peak:tq * 100, hill:(umax - umin) * 1000, turns:fr.turns, secs:fr.secs, vmin, name:$('pre').selectedOptions[0]?.textContent || 'Progetto'};
   $('vg').textContent = (fr.clipped?'≥ ':'') + num(M.turns, M.turns < 10 ? 2 : 1) + ' giri · ' + num(M.secs, 1) + ' s';
   $('ve').textContent = num(M.vmin, 0) + ' giri/min';
-  cmp(); verdict();
+  cmp(); verdict(); plain();
+}
+// le stesse cifre con paragoni di tutti i giorni (mela = 100 g)
+function plain() {
+  const e = $('plain'), cm = M.hill / 9.81, kg = M.peak / 98.1, L = [];
+  if (M.pos) {
+    L.push(`Lo strappo è come appendere ${kg >= 1 ? num(kg, 1) + ' kg' : num(Math.max(1, kg * 1000), 0) + ' g'} a una leva di 10 cm sull'asse.`);
+    L.push(`L'ostacolo più alto è come alzare una mela di ${cm >= 100 ? num(cm / 100, 1) + ' metri' : cm >= 1 ? num(cm, 0) + ' cm' : 'meno di un centimetro'}.`);
+    L.push(M.pos === 1 ? 'Lasciata andare, la ruota si ferma sempre nello stesso punto.' : `Lasciata andare, la ruota può fermarsi in ${M.pos} punti: in media uno ogni ${num(360 / M.pos, 0)}°.`);
+  }
+  e.hidden = !L.length; e.innerHTML = '<b>In parole povere</b><ul>' + L.map(x => `<li>${x}</li>`).join('') + '</ul>';
 }
 
 /* ---------- animazione ---------- */

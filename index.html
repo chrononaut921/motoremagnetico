@@ -119,7 +119,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
   <div class="tiles"><a class="eHome" href="#energia"><div><b>Archivio dell’energia libera</b><span>107 schede con disegni e fonti. Cerca un inventore, confronta le macchine e scopri quali prove hanno superato.</span></div><div id="thumbHome"></div></a>
         <a href="#banco"><b>Banco di prova</b><span>Disponi le calamite, misura scorrevolezza e corsa libera, confronta due progetti.</span></a>
     <a href="#storia"><b>La storia</b><span>Otto secoli di ruote magnetiche e macchine a energia libera, da Bhaskara a Yildiz, con le intuizioni dei loro inventori.</span></a>
-    <a href="#segreti"><b>I segreti del magnetismo</b><span>Due esperimenti interattivi, dodici fenomeni legati alle macchine e due curiosità.</span></a>
+    <a href="#segreti"><b>I segreti del magnetismo</b><span>Quattro esperimenti da toccare, le idee più interessanti sull’energia libera e quattordici fenomeni spiegati.</span></a>
     <a href="#officina"><b>Officina</b><span>Macchine in 3D da smontare e sette progetti da costruire, con misure e materiali.</span></a>
   </div>
 </div></section></div>
@@ -389,6 +389,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
         <div><b id="ve">—</b><span>velocità minima per fare un giro intero</span></div>
         <div><b id="vl">—</b><span>ultimo arresto · <span id="vr">0</span> giri/min</span></div>
       </div>
+      <div class="plain o5" id="plain" hidden></div>
       <div class="cmp o5"><div class="btns"><button id="ref">Usa come riferimento</button></div><div class="scroll"><table id="cmpt"></table></div></div>
       <div class="graph o6">
         <canvas id="gcv" aria-label="Grafico dell'energia magnetica e della coppia lungo un giro"></canvas>
@@ -462,8 +463,49 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 </style>
 <section class="band page" id="segreti"><div class="in">
   <h2>I segreti del magnetismo</h2>
-  <p class="lede">Che cosa dà coppia alla ruota? Dove si perde energia? E come si contano i giri con il quadro spento? Parti dalla domanda che ti incuriosisce.</p>
-<div class="quick qnav"><button data-jump="faraday">Disco di Faraday</button><button data-jump="iron">Isteresi</button><button data-jump="sg0">Motori e coppia</button><button data-jump="sg1">Perdite nel ferro</button><button data-jump="sg2">Albero e sensori</button><button data-jump="sg3">Curiosità</button></div>
+  <p class="lede">Perché una ruota si ferma? Da dove può arrivare l’energia? Cosa succede dentro il ferro? Parti dalla domanda che ti incuriosisce.</p>
+<div class="quick qnav"><button data-jump="hills">Perché si ferma?</button><button data-jump="ideas">Energia libera: le idee</button><button data-jump="faraday">Disco di Faraday</button><button data-jump="iron">Isteresi</button><button data-jump="sg0">Motori e coppia</button><button data-jump="sg1">Perdite nel ferro</button><button data-jump="sg2">Albero e sensori</button><button data-jump="sg3">Curiosità</button></div>
+<section id="hills" class="fbox">
+ <div class="farTop"><h3>Perché una ruota con sole calamite si ferma?</h3>
+  <p>Immagina una pallina su una pista ad anello, con salite e discese. Le calamite sono le colline: in discesa spingono, in salita frenano. Trascina i punti e disegna la pista che vuoi, poi lascia andare la pallina.</p></div>
+ <svg id="hSvg" viewBox="0 0 640 262" role="group" aria-label="Pista ad anello con otto punti da spostare">
+  <path id="hFill" fill="#e9c58d"/><path id="hTrack" fill="none" stroke="#7a4b1f" stroke-width="4"/>
+  <g stroke="#5a6570" stroke-dasharray="4 4"><path id="hMarks" d="M20 12V246M620 12V246"/></g>
+  <g id="hDots"></g><circle id="hBall" r="11" fill="#d62a20" stroke="#fff" stroke-width="2"/>
+  <text x="26" y="24" font-size="15">inizio giro</text><text id="hEnd" x="614" y="24" font-size="15" text-anchor="end">fine giro: è lo stesso punto</text>
+ </svg>
+ <div class="btns"><button id="hGo" class="pri">Lascia andare</button><button id="hRub" aria-pressed="false">Attrito: c’è</button><button id="hCoil" aria-pressed="false">Bobina: spenta</button></div>
+ <div class="btns" role="group" aria-label="Forma della pista"><button data-shape="smot">Discesa lunga, salita corta</button><button data-shape="dolci">Colline diverse</button><button data-shape="tante">Colline tutte uguali</button></div>
+ <div class="hGrid">
+  <table class="farTab"><caption>In un giro intero</caption><tbody><tr><th scope="row">Tutte le discese insieme</th><td id="hDown"></td></tr><tr><th scope="row">Tutte le salite insieme</th><td id="hUp"></td></tr><tr class="on"><th scope="row">Guadagno</th><td id="hNet">0</td></tr></tbody></table>
+  <div><b>Velocità al punto di partenza</b><ul id="hLaps"></ul></div>
+ </div>
+ <p class="verdict" id="hSay" aria-live="polite"></p>
+ <details open><summary>Cosa vuol dire per un motore?</summary>
+  <p>Dopo un giro la ruota è di nuovo nello stesso punto, alla stessa altezza. Quello che ha guadagnato scendendo lo ha rispeso salendo, qualunque sia la forma. Puoi rendere la discesa lunga e la salita ripida, ma la somma non cambia.</p>
+  <p>È la salita contro cui hanno lavorato tutti, da Peregrino a Yildiz. Con le calamite puoi rendere la ruota molto scorrevole. Per farla girare a lungo, o per farle fare un lavoro, serve anche una fonte di energia: una pila, una fiamma, il vento, la mano.</p>
+  <p>Vale per calamite permanenti che non cambiano mentre la ruota gira.</p></details>
+ <details><summary>Dove lo ritrovo nel banco di prova?</summary><p>La curva rossa del grafico è proprio questa pista, calcolata per le tue calamite. I pallini rossi sono le valli dove la ruota si ferma. <a href="#banco">Apri il banco</a></p></details>
+</section>
+<section id="ideas" class="fbox">
+ <div class="farTop"><h3>Le idee più interessanti sull’energia libera</h3>
+  <p class="disc"><b>Prima di leggere.</b> Finora nessuna di queste idee ha prodotto un motore che dia più energia di quella che riceve. Le trovi qui perché partono da fenomeni reali e fanno buone domande. Per ognuna diciamo cosa è dimostrato e cosa manca.</p></div>
+ <h4>Energia che non paghi, e che funziona davvero</h4>
+ <p>Qui la fonte c’è, solo che è già nell’ambiente. È la strada più seria per chi costruisce.</p>
+ <div class="ideaG">
+  <article><h5>Il calore</h5><p>Certi metalli smettono di essere attirati quando si scaldano. Una parte calda e una fredda, vicino a una calamita, bastano a far girare una ruota. Oggi si studiano generatori così per recuperare il calore sprecato.</p><div class="clinks"><a href="#officina" data-idea="curie">Costruisci il motore di Curie</a><a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2301.08854">Le ricerche di oggi</a></div></article>
+  <article><h5>L’aria della stanza</h5><p>L’orologio Beverly, in Nuova Zelanda, è degli anni Sessanta dell’Ottocento e nessuno l’ha mai caricato a mano. Lo muove l’aria chiusa in una scatola, che si gonfia e si sgonfia con la temperatura e la pressione. Se la temperatura cambia troppo poco, si ferma.</p><div class="clinks"><a target="_blank" rel="noopener" href="https://www.otago.ac.nz/news/newsroom/professor-craig-rodger-named-the-beverly-chair-in-physics">Università di Otago</a></div></article>
+  <article><h5>Le onde radio</h5><p>Un’antenna può raccogliere l’energia dei segnali TV e far funzionare un piccolo sensore senza pila. Funziona, ma l’energia è pochissima: per un sensore basta, per un motore no.</p><div class="clinks"><a target="_blank" rel="noopener" href="https://www.washington.edu/news/2013/08/13/wireless-devices-go-battery-free-with-new-communication-technique">Università di Washington</a></div></article>
+ </div>
+ <h4>Le teorie proposte per un vero motore a energia libera</h4>
+ <div class="ideaG two">
+  <article><h5>L’energia del vuoto</h5><p><b>Cosa c’è di vero.</b> Anche lo spazio vuoto ha un’energia minima. Due lastre vicinissime si attirano anche per questo: è l’effetto Casimir, ed è stato misurato.</p><p><b>Cosa manca.</b> Le lastre si avvicinano una volta sola. Per ricominciare devi separarle, e quel lavoro lo rimetti tu. Sono stati proposti vari metodi per aggirarlo, nessuno dimostrato in modo affidabile.</p><p><b>Quale prova convincerebbe?</b> Un ciclo che si ripete e scalda qualcosa in modo misurabile, senza altre fonti, rifatto da un altro laboratorio.</p><div class="clinks"><a target="_blank" rel="noopener" href="https://www.arxiv.org/pdf/0910.5893">Analisi dei metodi proposti</a></div></article>
+  <article><h5>Il ritardo delle calamite</h5><p><b>Cosa c’è di vero.</b> Un materiale magnetico non risponde subito quando il campo cambia. Si chiama viscosità magnetica. È l’idea su cui puntava l’Orbo di Steorn: se la forza cambia nel tempo, forse andata e ritorno non si pareggiano.</p><p><b>Cosa manca.</b> Con il ritardo i conti in effetti non si pareggiano, ma nel verso sbagliato: il materiale si scalda e l’energia si perde. La giuria scelta da Steorn non trovò alcuna energia prodotta.</p><p><b>Quale prova convincerebbe?</b> Una ruota che accelera sotto carico, chiusa in un calorimetro, misurata da altri.</p><div class="clinks"><a target="_blank" rel="noopener" href="https://patents.justia.com/patent/20090009157">Come Steorn voleva misurarlo</a><a target="_blank" rel="noopener" href="https://www.irishtimes.com/news/irish-energy-for-nothing-gizmo-fails-jury-vetting-1.790415">Il verdetto</a></div></article>
+  <article><h5>La calamita come batteria</h5><p><b>Cosa c’è di vero.</b> Per magnetizzare una calamita si spende energia, e una parte resta nel suo campo.</p><p><b>Cosa manca.</b> È poca. Per una calamita al neodimio da 20 × 10 mm parliamo di circa 1 joule: alza una mela di un metro, una volta sola. E una calamita che tiene appeso un peso non consuma niente, perché tenere fermo un peso non è lavoro.</p><p><b>Quale prova convincerebbe?</b> Un motore che fornisce molto più di qualche joule, con le calamite misurate prima e dopo.</p></article>
+  <article><h5>Il calore dell’ambiente</h5><p><b>Cosa c’è di vero.</b> In una stanza tiepida c’è moltissima energia: le molecole si muovono di continuo.</p><p><b>Cosa manca.</b> Se tutto è alla stessa temperatura, non si riesce a farla lavorare. Feynman lo spiegò con una ruota dentata minuscola: anche il suo nottolino trema, e la lascia tornare indietro. Con una differenza di temperatura, invece, funziona, ed è stato provato in laboratorio.</p><p><b>Quale prova convincerebbe?</b> Una macchina che lavora in una scatola tutta alla stessa temperatura, e intanto la raffredda.</p><div class="clinks"><a target="_blank" rel="noopener" href="https://physicsworld.com/a/feynmans-ratchet-is-built-at-last-using-19-optical-tweezers/">L’esperimento</a></div></article>
+ </div>
+ <details><summary>E se qualcuno ci riuscisse?</summary><p>La prova sarebbe semplice da descrivere. Un motore senza fili, che solleva un peso o accende una lampada per settimane, aperto e controllabile, misurato da chi non lo ha costruito e poi rifatto da altri. Finora nessuno l’ha superata.</p></details>
+</section>
 <section id="faraday">
  <div class="farTop">
   <h3>Il paradosso di Faraday</h3>
@@ -535,19 +577,20 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 </section>
 <section id="iron">
  <div class="farTop"><h3>Il ferro ha memoria</h3>
- <p>La corrente nella bobina è tornata a zero. Nel ferro è rimasto qualcosa? Porta il cursore prima a «zero dopo il positivo», poi a «zero dopo il negativo». Il comando è identico. Guarda il segno dell’induzione nel nucleo.</p></div>
+ <p>Strofina un cacciavite con una calamita e poi allontanala: il cacciavite attira ancora le viti. Il ferro si è ricordato della calamita. Qui sotto la calamita è una bobina: più corrente dai, più il ferro si magnetizza. La domanda è cosa resta quando la spegni.</p></div>
  <div class="farGrid"><div class="ironArt">
  <svg viewBox="0 0 480 338" id="bh" role="img" aria-label="Ciclo di isteresi schematico. Campo applicato in orizzontale, induzione magnetica in verticale."></svg>
  </div><div class="farControls">
  <b>Confronta due materiali</b>
  <div class="btns" id="substance"><button data-metal="soft" aria-pressed="true" class="on">Ferro dolce</button><button data-metal="hard" aria-pressed="false">Magnete duro</button></div>
- <label for="phase">Percorso sul ciclo <output id="percentage"></output></label>
+ <p class="hint2">Premi i due pulsanti. In tutti e due i casi la bobina è spenta, ma guarda dove si trova il punto rosso.</p>
+ <label for="phase">Aumenta, spegni e inverti la corrente <output id="percentage"></output></label>
  <input id="phase" type="range" min="0" max="400" value="100">
- <div class="btns"><button id="plusZ">Zero dopo il positivo</button><button id="minusZ">Zero dopo il negativo</button></div>
+ <div class="btns"><button id="plusZ">Spegni dopo una spinta a nord</button><button id="minusZ">Spegni dopo una spinta a sud</button></div>
  <p id="ironRead" aria-live="polite"></p>
- <details><summary>Perché interessa chi fa motori?</summary><p>Nel ferro dello statore la magnetizzazione cambia continuamente. L’area racchiusa dal ciclo B-H rappresenta l’energia dissipata a ogni ciclo per unità di volume. A parità di condizioni, un ciclo stretto limita la perdita per isteresi.</p>
- <p>Per un magnete permanente conta anche la resistenza a un campo contrario. Per portare a zero l’induzione di un materiale magneticamente duro occorre un campo inverso maggiore. Per questo il nucleo di una bobina e il magnete sul rotore hanno esigenze diverse.</p></details>
- <details><summary>Come leggere il disegno</summary><p>H indica il campo applicato. B indica l’induzione nel materiale. A H zero il valore residuo di B è la rimanenza. Il campo inverso che riporta B a zero misura la coercitività riferita a B.</p>
+ <details><summary>Perché interessa chi fa motori?</summary><p>In un motore il ferro viene magnetizzato avanti e indietro molte volte al secondo. Ogni volta una parte dell’energia diventa calore. Quanta? È l’area dentro la curva: più la curva è stretta, meno energia si perde. Per questo i nuclei delle bobine sono di ferro dolce.</p>
+ <p>Una calamita permanente deve fare il contrario: ricordare il più possibile e non farsi smagnetizzare dalle altre. Prova «Magnete duro» e guarda quanto si allarga la curva.</p></details>
+ <details><summary>Come leggere il disegno</summary><p>In orizzontale (H) c’è la spinta della bobina. In verticale (B) c’è quanto è magnetizzato il ferro. Quello che resta a bobina spenta si chiama rimanenza. La spinta contraria che serve per cancellarlo si chiama coercitività.</p>
  <p>Il cursore ripercorre un ciclo completo ideale, a scala relativa. Il grafico non rappresenta una lega specifica. Per stimare i watt persi servono misure sul materiale e sulla frequenza reali.</p><p><a target="_blank" rel="noopener" href="https://ocw.mit.edu/courses/3-024-electronic-optical-and-magnetic-properties-of-materials-spring-2013/MIT3_024S13_2012lec26.pdf#page=6">Confronto fra i materiali · MIT</a> · <a target="_blank" rel="noopener" href="https://engineering.nyu.edu/mechatronics/Control_Lab/Criag/Craig_RPI/2001/EM_Fundamentals_1.pdf#page=34">Perdite nel ferro · NYU</a></p></details>
  </div></div>
 </section>
@@ -629,6 +672,7 @@ footer ul{padding-left:18px;margin:6px 0 14px}
 <script src="catalog.js"></script>
 <script src="foto.js"></script>
 <script src="archive.js"></script>
+<script src="hills.js"></script>
 <script src="secrets.js"></script>
 <script src="page.js"></script>
 <script src="bench.js"></script>

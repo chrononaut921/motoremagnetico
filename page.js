@@ -69,7 +69,7 @@ drawArch();
 addEventListener('claude:export', e => e.detail.setRows('#arch', ARCH.map(x => ({Anno:x.y, Nome:x.n, Chi:x.w, Intuizione:x.int, Interessante:x.ing, Problema:x.prob, 'In officina':x.off}))));
 
 /* ---------- segreti ---------- */
-window.renderStudies(); window.startIron();
+window.renderStudies(); window.startIron(); window.startHills();
 window.openWorkshop=openProj;
 /* ---------- progetti ---------- */
 const DIFF = ['Tutti', 'Facile', 'Media', 'Impegnativa'];
