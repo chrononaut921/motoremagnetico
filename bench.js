@@ -634,6 +634,7 @@ function sync(save = true) {
   $('coil').textContent = 'Bobina: ' + (st.coilOn ? 'accesa' : 'spenta'); $('coil').classList.toggle('on', st.coilOn); $('coil').setAttribute('aria-pressed', st.coilOn);
   try { window.claude?.hot?.snapshot?.(() => st); } catch (e) {}
   try { localStorage.setItem('mm-last', JSON.stringify(st)); } catch (e) {}
+  $('unagain').hidden = true;
   meas(); $('dels').hidden = !String(st.preset).startsWith('my:');
 }
 function meas() {
@@ -648,6 +649,15 @@ function meas() {
   $('meas').textContent = t;
 }
 const geo = () => { resetExperiment(); stops = []; sync(); rebuild(); draw(); };
+let before = null;
+$('again').onclick = () => {
+  const old = JSON.parse(JSON.stringify(st)); opt = null; undoState = null; $('oundo').disabled = true; $('optp').textContent = '';
+  preset(st.preset); before = old; $('unagain').hidden = false;
+};
+$('unagain').onclick = () => {
+  if (!before) return;
+  drag = null; st = before; before = null; sel = st.stator.length ? 0 : -1; stops = []; resetExperiment(); th = 0; writeReal(); sync(); rebuild(); draw();
+};
 $('pre').onchange = e => preset(e.target.value);
 $('rn').oninput = e => { st.n = +e.target.value; geo(); };
 $('rt').oninput = e => { st.tilt = +e.target.value; geo(); };

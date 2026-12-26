@@ -27,6 +27,7 @@
  <path d="M0 -115l-5 10h10Z" fill="#8f2012"/></g><g id="pairs"></g>`;
  let n=12, step=0;
  function render(){
+  $('homeAgain').hidden=n===12&&step===0;
   const group=gcd(n,12), phases=n*12/group, angle=step*360/phases;
   $('rm').innerHTML=times(n,i=>at(360*i/n,'<g transform="translate(0 -132) rotate(-45)">'+mag+'</g>'));
   $('disc').setAttribute('transform','rotate('+angle+')');
@@ -43,6 +44,7 @@
  for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{n=+b.dataset.count;step=0;render();window.BENCH.hush()};
  $('perche').onclick=e=>{e.preventDefault();$('suono').open=true;$('suono').scrollIntoView({block:'center',behavior:'smooth'})};
  $('hearHome').onclick=()=>window.BENCH.listen(n,$('hearHome'));
+ $('homeAgain').onclick=()=>{n=12;step=0;render();window.BENCH.hush()};
  $('advance').onclick=()=>{step=(step+1)%(n*12/gcd(n,12));render()};
  $('tryIt').onclick=()=>{window.BENCH.compare(n);location.hash='banco';};
  render();

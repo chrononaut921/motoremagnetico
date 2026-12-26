@@ -78,7 +78,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 </header>
 <section class="align"><div class="in">
  <div><h2 id="answer" aria-live="polite"></h2><p id="reveal"></p></div>
- <div><button id="advance">Prossimo allineamento</button> <button class="pri" id="tryIt">Prova al banco</button>
+ <div><button id="advance">Prossimo allineamento</button><button type="button" id="homeAgain" hidden>Ricomincia</button> <button class="pri" id="tryIt">Prova al banco</button>
  <details id="suono"><summary>Come nasce il suono?</summary>
  <p>Quando la ruota gira, le calamite a volte la spingono e a volte la frenano. Il sito calcola questa forza in ogni punto del giro e la manda all’altoparlante: spinta in un verso, frenata nell’altro. Un altoparlante che va avanti e indietro fa un suono.</p>
  <p>A velocità normale sarebbe troppo lento per sentirlo. Per questo la ruota viene accelerata fino a 22 giri al secondo.</p>
@@ -333,6 +333,8 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
       <div class="btns o3" style="margin-top:12px">
         <button id="push" class="pri">Dai una spinta</button>
         <button id="stop">Ferma</button>
+        <button id="again">Ricomincia</button>
+        <button id="unagain" hidden>Annulla</button>
         <button id="edit" class="editb">Sposta le calamite</button>
         <button id="fieldb" class="fieldb">Mostra il campo</button>
         <button id="hear">Ascolta lo strappo</button>
@@ -440,6 +442,7 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
     <p><b>Velocità minima:</b> la velocità con cui devi lanciare la ruota perché superi tutte le salite e faccia un giro intero, attrito compreso.</p>
     <p><b>Ostacolo più alto:</b> l'energia che la ruota deve avere per superare il punto più duro del giro. Se la spinta è più debole, la ruota torna indietro.</p>
     <p><b>Ottimizzatore:</b> prova piccole modifiche casuali e tiene solo quelle che abbassano il picco. Trova buone soluzioni vicino a quella di partenza, non necessariamente la migliore in assoluto.</p>
+    <p><b>Ricomincia:</b> riporta la ruota e le calamite al progetto scelto nel menu. Le misure del tuo motore e i progetti salvati restano.</p>
     <p><b>Attacca un peso:</b> il lavoro utile è peso × altezza. Con la spinta, la ruota parte dalla stessa posizione della corsa libera. Senza spinta, il banco prova tutte le posizioni di partenza e sceglie quella che solleva di più. In quel caso l'energia viene da te, che hai portato la ruota fin lì a mano contro le calamite.</p>
     <p><b>Ascolta lo strappo:</b> la curva blu di un giro intero diventa un'onda sonora, con la ruota accelerata fino a 22 giri al secondo e poi rallentata. Più il suono è forte, più la ruota strappa. Non è il rumore di un motore vero: è la coppia, resa udibile.</p>
     <p><b>Limiti:</b> calamite nello stesso piano della ruota, niente ferro vicino, bobina ideale. A distanze molto piccole (meno dello spessore della calamita) le forze sono approssimate: per questo c'è la taratura con la bilancia.</p>
