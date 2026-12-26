@@ -67,8 +67,9 @@
     }
     s.playbackRate=motion.matches?0:((i?mag:disk)?speed/600:0)});
   $('moving').textContent=speed===0?'Tutto fermo':(sign>0?'Antiorario':'Orario')+' visto dall’alto · '+(motion.matches?'animazione sospesa':'moto rallentato');
-  $('result').textContent=!speed?'Tutto fermo. Prova a far salire i giri.':(!disk?'0,0 mV. Il magnete gira, ma il disco è fermo e il campo rimane uguale in ogni punto del rame.':$('volts').textContent+' mV. '+(mag?'La tensione è la stessa che ottieni facendo girare solo il disco. Eppure il disco è fermo rispetto al magnete.':'La tensione compare tra il centro e il bordo. Che cosa leggi se ora fai girare anche il magnete?'));
+  $('result').textContent=!speed?'Tutto fermo. Prova a far salire i giri.':(!disk?'Zero. Il magnete si muove sotto il disco, eppure non succede niente. Ora falli girare insieme.':$('volts').textContent+' mV. '+(mag?'La stessa tensione di quando gira solo il disco, anche se disco e magnete sono fermi uno rispetto all’altro.':'Il disco gira sopra il magnete fermo e fra centro e bordo nasce una tensione. Ora prova a far girare solo il magnete.'));
   for(const b of document.querySelectorAll('[data-motion]')){const active=b.dataset.motion===mode;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));}
+  for(const t of document.querySelectorAll('[data-row]')){const on=speed>0&&t.dataset.row===mode,c=t.querySelector('td');t.classList.toggle('on',on);if(on)c.textContent=c.dataset.v;}
  }
  for(const b of document.querySelectorAll('[data-motion]'))b.onclick=()=>{mode=b.dataset.motion;refresh()};
  $('speed').oninput=refresh;$('reverse').onclick=()=>{sign*=-1;refresh()};motion.addEventListener('change',refresh);refresh();

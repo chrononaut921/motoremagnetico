@@ -44,3 +44,5 @@
 .hero .ask{font-size:17px;line-height:1.4;text-align:center;margin:12px auto 10px;max-width:400px;color:#fff}
 .hear a{color:#fff;text-decoration:underline}
 #suono{margin-bottom:10px}#suono+details{margin-top:0}
+
+.farTop p+p{margin-top:8px}.farTab{width:100%;border-collapse:collapse;margin:16px 0 4px;font-size:16px}.farTab caption{text-align:left;font-weight:bold;padding-bottom:4px}.farTab th,.farTab td{text-align:left;font-weight:normal;padding:8px 10px;border-top:1px solid var(--line)}.farTab td{font-weight:bold;text-align:right}.farTab tr.on{background:#fff0d9}

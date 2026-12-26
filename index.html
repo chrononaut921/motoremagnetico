@@ -467,7 +467,8 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
 <section id="faraday">
  <div class="farTop">
   <h3>Il paradosso di Faraday</h3>
-  <p>Un disco di rame gira sopra un magnete cilindrico. Due contatti fissi collegano il centro e il bordo del disco a un voltmetro. Se fai girare insieme il disco e il magnete, alla stessa velocità, la tensione sparisce?</p>
+  <p>Muovi una calamita vicino a un filo di rame e nasce una tensione. Muovi il filo e tieni ferma la calamita: succede lo stesso. Sembra che conti solo il movimento dell’uno rispetto all’altra.</p>
+  <p>Con un disco di rame sopra una calamita rotonda, questa regola non torna più. Fai le tre prove e guarda il voltmetro.</p>
  </div>
  <div class="farGrid">
   <div class="farArt">
@@ -509,10 +510,19 @@ nav b{flex:none;font-family:Archivo,sans-serif;font-stretch:112%;color:var(--n);
    <label for="speed">Velocità <output id="rpm"></output></label>
    <input type="range" min="0" max="1200" step="30" value="600" id="speed">
    <button id="reverse">Inverti il verso</button>
+   <table class="farTab"><caption>Le tre prove</caption><tbody>
+    <tr data-row="d"><th scope="row">Gira solo il disco</th><td data-v="c’è tensione">?</td></tr>
+    <tr data-row="m"><th scope="row">Gira solo il magnete</th><td data-v="zero">?</td></tr>
+    <tr data-row="dm"><th scope="row">Girano insieme</th><td data-v="c’è tensione">?</td></tr>
+   </tbody></table>
    <p aria-live="polite" id="result"></p>
-   <details><summary>Perché conta il disco?</summary>
-    <p>Immagina una carica positiva trascinata dal rame. Il campo magnetico esercita su di lei una forza radiale. Nel circuito aperto del nostro esempio si separano le cariche e fra centro e bordo compare una tensione. Inverti il verso di rotazione e la polarità cambia.</p>
-    <p>Il magnete è simmetrico attorno all’asse. Se ruota da solo, il campo in ogni punto del disco fermo rimane uguale. Se gira anche il disco, le sue cariche si muovono nel campo proprio come quando il magnete era fermo. I contatti e i fili dello strumento restano fermi in tutte e tre le prove.</p>
+   <details open><summary>Dov’è il paradosso?</summary>
+    <p>Nella seconda prova disco e magnete si muovono uno rispetto all’altro, e la tensione è zero. Nella terza sono fermi uno rispetto all’altro, e la tensione c’è. È il contrario di quello che ti aspetti.</p>
+   </details>
+   <details><summary>Come si spiega?</summary>
+    <p><b>Il magnete che gira non cambia niente.</b> È rotondo e uguale da tutti i lati. Pensa a un piatto bianco che gira su sé stesso: se non ha un segno sul bordo, non ti accorgi nemmeno che si muove. Per il rame il campo resta identico.</p>
+    <p><b>Il disco che gira sì.</b> Nel rame ci sono cariche elettriche libere. Girando, il disco le trascina dentro il campo, e il campo le spinge di lato, lungo il raggio. Il bordo e il centro si caricano in modo opposto: è la tensione che leggi.</p>
+    <p><b>Allora rispetto a cosa si deve muovere il disco?</b> Rispetto al voltmetro, ai fili e ai contatti, che stanno fermi. Se potessi far girare anche loro insieme al disco, il voltmetro segnerebbe zero.</p>
    </details>
    <details><summary>Come si calcola la tensione?</summary>
     <p>Prendi un disco di raggio 10 cm in un campo uniforme di 0,20 tesla, perpendicolare al rame. A 600 giri al minuto il bordo percorre 6,28 metri al secondo. A metà raggio la velocità è la metà. Dal centro al bordo la media è 3,14 metri al secondo.</p>
