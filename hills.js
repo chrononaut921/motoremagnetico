@@ -32,7 +32,7 @@
  }
  let start0=0;const V0=.8;
  function step(dt){
-  const low=rub&&!coil&&v*v/2+G*at(x)[0]<G*Math.max(...h), mu=rub?(low?.05:.012):0, a0=-G*at(x)[1]-(v?Math.sign(v)*mu*G:0), v1=v+a0*dt/2, nx=x+v1*dt;
+  const mu=rub?.012:0, a0=-G*at(x)[1]-(v?Math.sign(v)*mu*G:0), v1=v+a0*dt/2, nx=x+v1*dt;
   let v2=v1+(-G*at(nx)[1]-(v1?Math.sign(v1)*mu*G:0))*dt/2;
   if(mu&&v*v2<0&&Math.abs(G*at(nx)[1])<=mu*G)v2=0;
   x=nx;v=v2;
@@ -44,12 +44,13 @@
  }
  function loop(ts){
   if(!run)return;const dt=last?Math.min(.033,(ts-last)/1000):.016;last=ts;let ok=true;
-  for(let i=0;i<24&&ok;i++)ok=step(dt/24*.55);
+  const fast=!coil&&rub&&v*v/2+G*at(x)[0]<G*Math.max(...h)?6:1; // in valle scorre più veloce solo il tempo
+  for(let i=0;i<24*fast&&ok;i++)ok=step(dt/24*.55);
   ball();
   const trapped=!coil&&rub&&v*v/2+G*at(x)[0]<G*Math.max(...h);
-  if(trapped&&ok)say('Non ha più abbastanza velocità per superare la cima più alta. È rimasta in una valle.');
+  if(trapped&&ok)say('Non ha più abbastanza velocità per superare la cima più alta. È rimasta in una valle. Da qui il tempo scorre più veloce, per non farti aspettare.');
   if(!ok||(trapped&&Math.abs(v)<.02&&Math.abs(at(x)[1])<.05)){stop();say(turns?`Si è fermata in una valle dopo ${turns} ${turns===1?'giro':'giri'}. L’attrito si è mangiato la spinta, e le colline non gliel’hanno restituita.`:'Non ha finito nemmeno un giro: con l’attrito, per risalire fin dove è partita le manca sempre qualcosa.');return;}
-  if(coil&&turns>=3)say('Con la bobina continua a girare: a ogni giro la corrente rimette quello che l’attrito toglie. L’energia viene dalla pila.');
+  if(coil&&turns>=3)say(rub?'Con la bobina continua a girare: a ogni giro la corrente rimette quello che l’attrito toglie. L’energia viene dalla pila.':'Senza attrito la pallina non perde niente, e la bobina non ha niente da rimettere. Rimetti l’attrito e guarda la differenza.');
   else if(!rub&&!coil&&turns>=2)say('Senza attrito gira per sempre, ma guarda i numeri: ripassa sempre alla stessa velocità. Non avanza niente da usare.');
   raf=requestAnimationFrame(loop);
  }
